@@ -1,15 +1,9 @@
 """
 AlphaQuant AI - Trading Engine Package
 
-Top-level exports for the 8 core Trading Engine components:
-- Broker Interface
-- Signal Generator
-- Trade Validator
-- Portfolio Manager
-- Execution Engine
-- Risk Controls
-- Paper Trading Engine
-- Live Trading Engine
+Exports for broker interfaces, signal generators, trade validators,
+portfolio managers, execution engines, risk controls, paper broker, live engine,
+and decision engine pipeline.
 """
 
 from alphaquant.trading.broker import (
@@ -17,10 +11,27 @@ from alphaquant.trading.broker import (
     AccountBalance,
     BrokerOrderResponse,
     ExecutionReport,
+    OrderBookSnapshot,
+)
+from alphaquant.trading.decision import (
+    AggregatedSignal,
+    ConfidenceScore,
+    ConfidenceScorer,
+    ConflictResolver,
+    DecisionAction,
+    DecisionEngine,
+    ExecutionDecision,
+    ExecutionUrgency,
+    MarketContext,
+    MarketContextEvaluator,
+    ResolvedConflict,
+    RiskContext,
+    RiskContextEvaluator,
+    SignalAggregator,
+    SignalInput,
 )
 from alphaquant.trading.execution import (
     DirectExecutionStrategy,
-    ExecutionAlgoStrategy,
     ExecutionEngine,
     TWAPExecutionStrategy,
 )
@@ -61,43 +72,56 @@ from alphaquant.trading.validation import (
 )
 
 __all__ = [
-    # Broker Interface
+    # Broker
     "AbstractBroker",
     "AccountBalance",
     "BrokerOrderResponse",
     "ExecutionReport",
-    # Signal Generator
+    "OrderBookSnapshot",
+    # Signals
     "BaseSignalRule",
     "TechnicalSignalRule",
     "CompositeSignalRule",
     "SignalGenerator",
-    # Trade Validator
-    "TradeValidator",
-    "ValidationResult",
+    # Validation & Risk
     "OrderInvariantRule",
     "AssetSpecificationRule",
     "AccountCashRule",
-    # Portfolio Manager
-    "PortfolioManager",
-    "PortfolioMetrics",
-    # Execution Engine
-    "ExecutionEngine",
-    "ExecutionAlgoStrategy",
-    "DirectExecutionStrategy",
-    "TWAPExecutionStrategy",
-    # Risk Controls
-    "RiskControls",
-    "RiskEvaluationResult",
-    "EngineRiskState",
+    "TradeValidator",
+    "ValidationResult",
     "KillSwitch",
     "MaxDrawdownRule",
     "LeverageLimitRule",
     "PositionLimitRule",
-    # Paper Trading Engine
-    "PaperBroker",
+    "RiskControls",
+    "EngineRiskState",
+    "RiskEvaluationResult",
+    # Portfolio & Execution
+    "PortfolioMetrics",
+    "PortfolioManager",
+    "ExecutionEngine",
+    "DirectExecutionStrategy",
+    "TWAPExecutionStrategy",
+    # Paper & Live
     "SlippageModel",
     "FixedSlippageModel",
-    # Live Trading Engine
-    "LiveTradingEngine",
+    "PaperBroker",
     "LiveEngineConfig",
+    "LiveTradingEngine",
+    # Decision Engine Pipeline
+    "DecisionAction",
+    "ExecutionUrgency",
+    "SignalInput",
+    "AggregatedSignal",
+    "ConfidenceScore",
+    "ResolvedConflict",
+    "MarketContext",
+    "RiskContext",
+    "ExecutionDecision",
+    "SignalAggregator",
+    "ConfidenceScorer",
+    "ConflictResolver",
+    "MarketContextEvaluator",
+    "RiskContextEvaluator",
+    "DecisionEngine",
 ]
