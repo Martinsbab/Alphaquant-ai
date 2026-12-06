@@ -7,12 +7,12 @@ Complete quantitative backtesting framework split into modular components:
 - Trade Manager
 - Position Sizer
 - Risk Manager
-- Execution Simulator
+- Execution Simulator & Microstructure Models
 - Performance Metrics Evaluator
 - Reports Generator
 """
 
-from alphaquant.domain.services.backtesting.execution_simulator import ExecutionSimulator
+from alphaquant.domain.services.backtesting.execution import ExecutionSimulator
 from alphaquant.domain.services.backtesting.order_manager import BacktestOrderManager
 from alphaquant.domain.services.backtesting.performance_metrics import BacktestMetrics, PerformanceEvaluator
 from alphaquant.domain.services.backtesting.portfolio import BacktestPortfolio

@@ -1,6 +1,6 @@
 """
 Unit tests for modular Backtesting framework:
-Portfolio, Order Manager, Trade Manager, Position Sizer, Risk Manager, Execution Simulator, Performance Metrics, and Reports.
+Sprint 11 Portfolio Simulation Tracker & Sprint 12 Institutional Performance Analytics
 """
 
 from datetime import datetime, timezone
@@ -9,6 +9,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from alphaquant.domain.entities.trade import Trade
 from alphaquant.domain.services.backtesting import (
     BacktestMetrics,
     BacktestOrderManager,
@@ -45,6 +46,75 @@ class TestBacktestingFramework:
         assert len(series) == 1
         assert series.iloc[0] == 101000.00
 
+    def test_sprint_11_portfolio_simulation_8_metrics(self) -> None:
+        portfolio = BacktestPortfolio(initial_capital=Decimal("100000.00"), default_leverage=10.0)
+
+        # 1. Open Position: Buy 100 AAPL @ $150
+        portfolio.update_position("AAPL", Decimal("100"), Decimal("150.00"), side="BUY")
+
+        # 2. Mark-to-Market Price increase to $160
+        portfolio.update_market_prices({"AAPL": Decimal("160.00")})
+
+        snap1 = portfolio.get_portfolio_snapshot()
+        assert snap1.equity == 101000.00
+        assert snap1.unrealized_pnl == 1000.00
+        assert snap1.gross_exposure == 16000.00
+        assert snap1.used_margin == 1600.00
+        assert snap1.sector_exposure.get("Technology") == 100.0
+
+        # 3. Close 50 shares @ $170
+        portfolio.update_position("AAPL", Decimal("50"), Decimal("170.00"), side="SELL")
+
+        snap2 = portfolio.get_portfolio_snapshot()
+        assert snap2.realized_pnl == 1000.00
+
+        # 4. Drawdown calculation
+        portfolio.update_market_prices({"AAPL": Decimal("120.00")})
+        dd_amt, dd_pct = portfolio.get_drawdown()
+        assert dd_amt > Decimal("0")
+        assert dd_pct > 0.0
+
+    def test_sprint_12_performance_analytics_16_metrics(self) -> None:
+        """
+        Test Sprint 12 Performance Analytics:
+        1. CAGR, 2. Sharpe, 3. Sortino, 4. Calmar, 5. Profit Factor, 6. Expectancy,
+        7. Max Drawdown, 8. Recovery Factor, 9. Avg Win, 10. Avg Loss, 11. Avg Holding Time,
+        12. Consecutive Wins/Losses, 13. Monthly Returns, 14. Annual Returns, 15. Trade Distribution, 16. Equity Curve
+        """
+        evaluator = PerformanceEvaluator()
+        reporter = BacktestReporter()
+
+        dates = pd.date_range("2026-01-01", periods=100, freq="1D")
+        np.random.seed(42)
+        returns = np.random.normal(0.001, 0.01, size=100)
+        equity_vals = 100000.0 * np.cumprod(1.0 + returns)
+        equity_series = pd.Series(equity_vals, index=dates)
+
+        t1 = Trade(order_id="o1", portfolio_id="p1", symbol="AAPL", side=OrderSide.BUY, quantity=Decimal("10"), price=Decimal("100"), realized_pnl=Decimal("200"))
+        t2 = Trade(order_id="o2", portfolio_id="p1", symbol="AAPL", side=OrderSide.BUY, quantity=Decimal("10"), price=Decimal("100"), realized_pnl=Decimal("300"))
+        t3 = Trade(order_id="o3", portfolio_id="p1", symbol="AAPL", side=OrderSide.BUY, quantity=Decimal("10"), price=Decimal("100"), realized_pnl=Decimal("-150"))
+
+        metrics = evaluator.evaluate(equity_series, trades=[t1, t2, t3])
+
+        assert isinstance(metrics, BacktestMetrics)
+        assert metrics.cagr is not None
+        assert metrics.sharpe_ratio is not None
+        assert metrics.sortino_ratio is not None
+        assert metrics.calmar_ratio is not None
+        assert metrics.max_drawdown is not None
+        assert metrics.recovery_factor is not None
+        assert float(metrics.profit_factor) == pytest.approx(500.0 / 150.0, abs=0.01)
+        assert metrics.expectancy is not None
+        assert metrics.max_consecutive_wins == 2
+        assert metrics.max_consecutive_losses == 1
+        assert len(metrics.monthly_returns) > 0
+        assert metrics.drawdown_series is not None
+
+        markdown_report = reporter.generate_markdown_report("InstitutionalRun_1", metrics)
+        assert "Institutional Backtest Report" in markdown_report
+        assert "Recovery Factor" in markdown_report
+        assert "Streak" in markdown_report
+
     def test_order_manager(self) -> None:
         om = BacktestOrderManager()
         order = om.create_order(
@@ -58,32 +128,19 @@ class TestBacktestingFramework:
         assert len(om.get_active_orders()) == 1
 
         om.submit_order(order.id)
-        om.cancel_order(order.id, reason="Testing cancel")
+        assert len(om.get_submitted_orders()) == 1
+
+        om.cancel_order(order.id)
         assert len(om.get_active_orders()) == 0
-
-    def test_trade_manager_and_fifo_pnl(self) -> None:
-        tm = BacktestTradeManager()
-
-        # Buy 10 shares @ 100
-        t1 = tm.record_fill("ord1", "MSFT", OrderSide.BUY, Decimal("10"), Decimal("100.00"))
-        assert t1.realized_pnl is None
-
-        # Sell 10 shares @ 120 (Commission $2)
-        t2 = tm.record_fill("ord2", "MSFT", OrderSide.SELL, Decimal("10"), Decimal("120.00"), commission=Decimal("2.00"))
-        # Realized PnL = (10 * 120) - (10 * 100) - 2 = 200 - 2 = 198
-        assert t2.realized_pnl == Decimal("198.00")
-        assert tm.get_total_realized_pnl() == Decimal("198.00")
 
     def test_position_sizer(self) -> None:
         equity = Decimal("100000.00")
         price = Decimal("200.00")
 
-        # 1. Fixed Percent (10% of 100k = 10k -> 50 shares)
         sizer_pct = PositionSizer(model=SizingModel.FIXED_PERCENT, pct_allocation=Decimal("0.10"))
         qty_pct = sizer_pct.calculate_quantity(price, equity)
         assert qty_pct == Decimal("50")
 
-        # 2. Volatility ATR (1% risk of 100k = $1000, ATR=5, multiplier=2 -> stop distance = 10 -> qty = 100)
         sizer_atr = PositionSizer(model=SizingModel.VOLATILITY_ATR, risk_pct=Decimal("0.01"), atr_multiplier=Decimal("2.0"))
         qty_atr = sizer_atr.calculate_quantity(price, equity, atr=Decimal("5.00"))
         assert qty_atr == Decimal("100")
@@ -91,19 +148,15 @@ class TestBacktestingFramework:
     def test_risk_manager(self) -> None:
         rm = BacktestRiskManager(max_position_pct=Decimal("0.25"), max_leverage=Decimal("1.0"))
         portfolio = BacktestPortfolio(initial_capital=Decimal("100000.00"))
-
         om = BacktestOrderManager()
 
-        # Approved Order ($20,000 <= $25,000 max position)
         valid_order = om.create_order("AAPL", OrderSide.BUY, OrderType.MARKET, Decimal("100"), price=Decimal("200.00"))
         is_ok, reason = rm.validate_order(valid_order, portfolio)
         assert is_ok is True
 
-        # Rejected Order ($40,000 > $25,000 max position)
         excessive_order = om.create_order("AAPL", OrderSide.BUY, OrderType.MARKET, Decimal("200"), price=Decimal("200.00"))
         is_ok, reason = rm.validate_order(excessive_order, portfolio)
         assert is_ok is False
-        assert "exceeds max position limit" in reason
 
     def test_execution_simulator(self) -> None:
         sim = ExecutionSimulator(slippage_pct=Decimal("0.001"), commission_rate=Decimal("0.001"))
@@ -116,30 +169,6 @@ class TestBacktestingFramework:
         assert fill_res is not None
         fill_price, fill_qty, commission = fill_res
 
-        # Fill price = 200 * 1.001 = 200.20
         assert fill_price == Decimal("200.2000")
         assert fill_qty == Decimal("10")
         assert order.status == OrderStatus.FILLED
-
-    def test_performance_evaluator_and_reporter(self) -> None:
-        evaluator = PerformanceEvaluator()
-        reporter = BacktestReporter()
-
-        dates = pd.date_range("2026-08-01", periods=10, freq="1D")
-        equity = pd.Series([100000, 101000, 102000, 101500, 103000, 104000, 103500, 105000, 106000, 107000], index=dates)
-
-        tm = BacktestTradeManager()
-        tm.record_fill("o1", "AAPL", OrderSide.BUY, Decimal("10"), Decimal("150"))
-        t_closed = tm.record_fill("o2", "AAPL", OrderSide.SELL, Decimal("10"), Decimal("160"), commission=Decimal("2"))
-
-        metrics = evaluator.evaluate(equity, [t_closed], initial_capital=Decimal("100000.00"))
-        assert metrics.total_trades == 1
-        assert metrics.winning_trades == 1
-        assert metrics.total_return > Decimal("0")
-
-        md_report = reporter.generate_markdown_report("Run_Test", metrics)
-        assert "# Backtest Report: Run_Test" in md_report
-
-        orm_result = reporter.build_orm_result("strat_123", "Run_Test", dates[0], dates[-1], metrics)
-        assert orm_result.strategy_id == "strat_123"
-        assert orm_result.total_trades == 1

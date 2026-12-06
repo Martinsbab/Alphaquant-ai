@@ -1,5 +1,5 @@
 """
-AlphaQuant AI - Top-level Backtesting Package Alias
+AlphaQuant AI - Top-level Backtesting Package Alias & 8-Stage Architecture Pipeline
 """
 
 from alphaquant.domain.services.backtesting import (
@@ -14,6 +14,17 @@ from alphaquant.domain.services.backtesting import (
     PositionSizer,
     SizingModel,
 )
+from alphaquant.backtesting.pipeline import (
+    InstitutionalBacktestPipeline,
+    Stage1MarketDataEngine,
+    Stage2StrategyEngine,
+    Stage3RiskEngine,
+    Stage4OrderGeneration,
+    Stage5ExecutionSimulator,
+    Stage6BrokerSimulator,
+    Stage7PortfolioTracker,
+    Stage8PerformanceAnalytics,
+)
 
 __all__ = [
     "BacktestPortfolio",
@@ -26,4 +37,14 @@ __all__ = [
     "PerformanceEvaluator",
     "BacktestMetrics",
     "BacktestReporter",
+    # 8-Stage Architecture Pipeline
+    "InstitutionalBacktestPipeline",
+    "Stage1MarketDataEngine",
+    "Stage2StrategyEngine",
+    "Stage3RiskEngine",
+    "Stage4OrderGeneration",
+    "Stage5ExecutionSimulator",
+    "Stage6BrokerSimulator",
+    "Stage7PortfolioTracker",
+    "Stage8PerformanceAnalytics",
 ]

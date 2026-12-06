@@ -15,6 +15,7 @@ from alphaquant.shared.kernel.types import (
     SignalDirection,
     SignalId,
     SignalStrength,
+    SignalType,
     StrategyId,
     Symbol,
     Timestamp,
@@ -32,12 +33,17 @@ class Signal:
     and target allocation weights.
     """
 
-    strategy_id: StrategyId
-    symbol: Symbol
-    direction: SignalDirection
-    strength: SignalStrength = SignalStrength.MODERATE
+    strategy_id: Optional[StrategyId] = None
+    symbol: Symbol = field(default_factory=lambda: Symbol(""))
+    direction: SignalDirection = SignalDirection.FLAT
+    signal_type: SignalType = SignalType.HOLD
+    strength: Any = SignalStrength.MODERATE
     target_weight: Optional[Decimal] = None
     price: Optional[Decimal] = None
+    target_price: Optional[Decimal] = None
+    stop_loss_price: Optional[Decimal] = None
+    take_profit_price: Optional[Decimal] = None
+    timeframe: str = "1d"
     expiration: Optional[Timestamp] = None
     id: SignalId = field(default_factory=lambda: SignalId(generate_id()))
     timestamp: Timestamp = field(default_factory=lambda: Timestamp(now_utc()))

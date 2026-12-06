@@ -161,8 +161,22 @@ class LoggingSettings(BaseSettings):
         default=DEFAULT_LOG_LEVEL, description="Log level"
     )
     format: Literal["json", "text"] = Field(default=DEFAULT_LOG_FORMAT, description="Log format")
-    output: Literal["stdout", "stderr", "file"] = Field(default="stdout", description="Log output")
+    console_enabled: bool = Field(default=True, description="Enable console logging")
+    console_colorize: bool = Field(default=True, description="Colorize console logs")
+    file_enabled: bool = Field(default=False, description="Enable file logging")
     file_path: Optional[Path] = Field(default=None, description="Log file path")
+    file_rotation: str = Field(default="100 MB", description="Log file rotation threshold")
+    file_retention: str = Field(default="10 days", description="Log file retention period")
+    file_compression: str = Field(default="gz", description="Log file compression format")
+    file_enqueue: bool = Field(default=True, description="Enqueue log messages asynchronously")
+    error_file_enabled: bool = Field(default=False, description="Enable separate error log file")
+    error_file_path: Optional[Path] = Field(default=None, description="Error log file path")
+    syslog_enabled: bool = Field(default=False, description="Enable syslog logging")
+    syslog_host: str = Field(default="localhost", description="Syslog host")
+    syslog_port: int = Field(default=514, description="Syslog port")
+    intercept_stdlib: bool = Field(default=True, description="Intercept standard library logging")
+    backtrace: bool = Field(default=True, description="Enable backtrace in logs")
+    diagnose: bool = Field(default=True, description="Enable diagnose in logs")
     file_max_size: int = Field(default=100 * 1024 * 1024, description="Max log file size in bytes")
     file_max_files: int = Field(default=10, description="Max number of log files")
     json_include_fields: list[str] = Field(
@@ -416,11 +430,13 @@ def get_settings() -> Settings:
     return Settings()
 
 
-# For backwards compatibility
+AppSettings = Settings
 settings = get_settings()
 
 __all__ = [
     "Settings",
+    "AppSettings",
+    "settings",
     "get_settings",
     "DatabaseSettings",
     "RedisSettings",

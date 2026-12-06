@@ -1,9 +1,9 @@
 """
 AlphaQuant AI - Trading Decision Engine Package
 
-Exports for Decision Engine pipeline components:
-Signal Aggregator, Confidence Scoring, Conflict Resolution,
-Market Context, Risk Context, and Execution Decision.
+Exports for Decision Engine 7-stage pipeline components:
+Prediction Input, Confidence Scoring, Market Regime, HTF Trend,
+News Filter, Risk Context, Portfolio Exposure, and Execution Decision.
 """
 
 from alphaquant.trading.decision.engine import (
@@ -13,10 +13,15 @@ from alphaquant.trading.decision.engine import (
     ConflictResolver,
     DecisionAction,
     DecisionEngine,
+    DecisionPipelineResult,
     ExecutionDecision,
     ExecutionUrgency,
+    ExposureContext,
+    HTFTrendContext,
     MarketContext,
     MarketContextEvaluator,
+    NewsFilterContext,
+    PredictionInput,
     ResolvedConflict,
     RiskContext,
     RiskContextEvaluator,
@@ -27,6 +32,10 @@ from alphaquant.trading.decision.engine import (
 __all__ = [
     "DecisionAction",
     "ExecutionUrgency",
+    "PredictionInput",
+    "HTFTrendContext",
+    "NewsFilterContext",
+    "ExposureContext",
     "SignalInput",
     "AggregatedSignal",
     "ConfidenceScore",
@@ -34,6 +43,7 @@ __all__ = [
     "MarketContext",
     "RiskContext",
     "ExecutionDecision",
+    "DecisionPipelineResult",
     "SignalAggregator",
     "ConfidenceScorer",
     "ConflictResolver",

@@ -1,7 +1,7 @@
 """
 AlphaQuant AI - Strategy Research Laboratory Package
 
-Top-level exports for research sessions, experiments, dataset manager,
+Top-level exports for research sessions, experiments, experiment manager, dataset manager,
 reproducible metadata, strategy lab orchestration, walk-forward validation,
 Monte Carlo stochastic simulations, market regime detection, feature importance analysis,
 hyperparameter optimization, strategy comparison analysis, robustness evaluation,
@@ -17,6 +17,10 @@ from alphaquant.domain.services.research.experiment import (
     Experiment,
     ExperimentResult,
     ExperimentState,
+)
+from alphaquant.domain.services.research.experiment_manager import (
+    ExperimentFilter,
+    ExperimentManager,
 )
 from alphaquant.domain.services.research.feature_importance import (
     FeatureImportanceAnalyzer,
@@ -89,10 +93,12 @@ __all__ = [
     "DatasetVersion",
     "DataSplit",
     "DatasetManager",
-    # Experiments
+    # Experiments & Management
     "ExperimentState",
     "ExperimentResult",
     "Experiment",
+    "ExperimentFilter",
+    "ExperimentManager",
     # Sessions
     "ResearchSession",
     # Strategy Lab Core

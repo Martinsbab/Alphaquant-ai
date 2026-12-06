@@ -1,0 +1,68 @@
+version: '3.8'
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: alphaquant_api
+    restart: always
+    environment:
+      - ENVIRONMENT=${ENVIRONMENT:-production}
+      - DEBUG=${DEBUG:-false}
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY:-REPLACE_WITH_MINIMUM_32_CHARACTER_RANDOM_SECURE_KEY_81928374}
+      - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-alphaquant}:${POSTGRES_PASSWORD:-alphaquant_pwd}@postgres:5432/${POSTGRES_DB:-alphaquant_db}
+      - REDIS_URL=redis://redis:6379/0
+      - CORS_ORIGINS=${CORS_ORIGINS:-["https://trading.alphaquant.ai"]}
+    ports:
+      - "${PORT:-8000}:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: alphaquant_postgres
+    restart: always
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-alphaquant}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-alphaquant_pwd}
+      POSTGRES_DB: ${POSTGRES_DB:-alphaquant_db}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-alphaquant} -d ${POSTGRES_DB:-alphaquant_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: alphaquant_redis
+    restart: always
+    volumes:
+      - redis_data:/data
+
+  prometheus:
+    image: prom/prometheus:v2.51.0
+    container_name: alphaquant_prometheus
+    restart: always
+    volumes:
+      - ./docker/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "9090:9090"
+
+  grafana:
+    image: grafana/grafana:10.4.0
+    container_name: alphaquant_grafana
+    restart: always
+    ports:
+      - "3000:3000"
+    depends_on:
+      - prometheus
+
+volumes:
+  postgres_data:
+  redis_data:

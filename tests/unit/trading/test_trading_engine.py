@@ -1,5 +1,5 @@
 """
-Comprehensive unit tests for the 8 core Trading Engine modules:
+Comprehensive unit tests for the 8 core Trading Engine modules & 7-Stage Decision Intelligence Pipeline:
 Broker, Signal Generator, Trade Validator, Portfolio Manager, Execution Engine, Risk Controls, Paper Trading, Live Trading.
 """
 
@@ -45,6 +45,17 @@ from alphaquant.trading import (
     TechnicalSignalRule,
     TradeValidator,
 )
+from alphaquant.trading.decision import (
+    DecisionAction,
+    DecisionEngine,
+    ExecutionUrgency,
+    ExposureContext,
+    HTFTrendContext,
+    MarketContext,
+    NewsFilterContext,
+    PredictionInput,
+    RiskContext,
+)
 
 
 @pytest.fixture
@@ -68,11 +79,81 @@ def sample_asset():
     )
 
 
+def test_decision_intelligence_7_stage_pipeline():
+    """
+    Test 7-Stage Decision Intelligence Pipeline:
+    Prediction -> Confidence -> Market Regime -> HTF Trend -> News Filter -> Risk Filter -> Exposure -> Decision
+    """
+    engine = DecisionEngine(min_confidence_threshold=0.65)
+
+    # 1. Low Confidence Prediction (Prob 0.55 < Threshold 0.65) -> Stage 1 Rejected
+    pred_low = PredictionInput(symbol="EUR/USD", direction=1, probability=0.55)
+    res_s1 = engine.process_prediction(pred_low)
+
+    assert res_s1.confidence_passed is False
+    assert res_s1.final_decision == DecisionAction.HOLD
+    assert res_s1.rejection_stage == "Confidence Filter"
+
+    # 2. Counter-Trend Regime (BUY during TRENDING_BEAR) -> Stage 2 Rejected
+    pred_ok = PredictionInput(symbol="EUR/USD", direction=1, probability=0.73)
+    mkt_bear = MarketContext(regime="TRENDING_BEAR")
+    res_s2 = engine.process_prediction(pred_ok, market_context=mkt_bear)
+
+    assert res_s2.regime_passed is False
+    assert res_s2.final_decision == DecisionAction.HOLD
+    assert res_s2.rejection_stage == "Market Regime Filter"
+
+    # 3. HTF Trend Filter (BUY against HTF Downtrend) -> Stage 3 Rejected
+    htf_down = HTFTrendContext(trend_direction=-1, timeframe="D1")
+    res_s3 = engine.process_prediction(pred_ok, htf_context=htf_down)
+
+    assert res_s3.htf_trend_passed is False
+    assert res_s3.final_decision == DecisionAction.HOLD
+    assert res_s3.rejection_stage == "HTF Trend Filter"
+
+    # 4. News Filter (High-Impact FOMC / NFP Event) -> Stage 4 Rejected
+    news_active = NewsFilterContext(is_news_active=True, event_title="FOMC Interest Rate Decision", impact_level="CRITICAL")
+    res_s4 = engine.process_prediction(pred_ok, news_context=news_active)
+
+    assert res_s4.news_filter_passed is False
+    assert res_s4.final_decision == DecisionAction.HOLD
+    assert res_s4.rejection_stage == "News Filter"
+
+    # 5. Risk Filter (Drawdown limit reached) -> Stage 5 Rejected
+    risk_limit = RiskContext(current_drawdown=0.25, max_drawdown_limit=0.20)
+    res_s5 = engine.process_prediction(pred_ok, risk_context=risk_limit)
+
+    assert res_s5.risk_filter_passed is False
+    assert res_s5.final_decision == DecisionAction.CLOSE_ALL
+    assert res_s5.rejection_stage == "Risk Filter"
+
+    # 6. Portfolio Exposure Filter (Gross exposure 100% full) -> Stage 6 Rejected
+    exp_full = ExposureContext(current_gross_exposure_pct=105.0, max_gross_exposure_pct=100.0)
+    res_s6 = engine.process_prediction(pred_ok, exposure_context=exp_full)
+
+    assert res_s6.exposure_filter_passed is False
+    assert res_s6.final_decision == DecisionAction.HOLD
+    assert res_s6.rejection_stage == "Portfolio Exposure Filter"
+
+    # 7. All 6 Filters Passed -> Stage 7 Decision Approved (BUY EUR/USD)
+    res_approved = engine.process_prediction(pred_ok)
+
+    assert res_approved.confidence_passed is True
+    assert res_approved.regime_passed is True
+    assert res_approved.htf_trend_passed is True
+    assert res_approved.news_filter_passed is True
+    assert res_approved.risk_filter_passed is True
+    assert res_approved.exposure_filter_passed is True
+    assert res_approved.final_decision == DecisionAction.BUY
+    assert res_approved.target_size > 0.0
+    assert res_approved.urgency in (ExecutionUrgency.HIGH, ExecutionUrgency.MEDIUM)
+    assert res_approved.rejection_stage is None
+
+
 def test_signal_generator(sample_asset):
     strategy_id = StrategyId("strat-123")
     gen = SignalGenerator()
 
-    # Define simple RSI indicator condition rule
     def long_cond(df: pd.DataFrame):
         return df["rsi"] < 30
 
@@ -87,7 +168,6 @@ def test_signal_generator(sample_asset):
 
     gen.register_rule(strategy_id, rule)
 
-    # Test data frame with RSI < 30
     df = pd.DataFrame({"close": [150.0, 152.0], "rsi": [25.0, 22.0]})
     signals = gen.generate_signals(strategy_id, {Symbol("AAPL"): df})
 
@@ -99,7 +179,6 @@ def test_signal_generator(sample_asset):
 def test_trade_validator(sample_portfolio, sample_asset):
     validator = TradeValidator()
 
-    # Valid Order
     valid_order = Order(
         portfolio_id=sample_portfolio.id,
         symbol=sample_asset.symbol,
@@ -113,13 +192,12 @@ def test_trade_validator(sample_portfolio, sample_asset):
     assert res.is_valid is True
     assert len(res.errors) == 0
 
-    # Invalid Order - zero quantity
     invalid_order = Order(
         portfolio_id=sample_portfolio.id,
         symbol=sample_asset.symbol,
         side=OrderSide.BUY,
         order_type=OrderType.MARKET,
-        quantity=Decimal("0.1"),  # below min_quantity=1
+        quantity=Decimal("0.1"),
     )
 
     res2 = validator.validate_order(invalid_order, sample_portfolio, asset=sample_asset)
@@ -155,7 +233,6 @@ def test_risk_controls(sample_portfolio):
     eval_res = rc.evaluate_pre_trade(order, sample_portfolio, metrics)
     assert eval_res.passed is True
 
-    # Test KillSwitch activation
     rc.kill_switch.trigger_halt("Test emergency halt")
     eval_res_halted = rc.evaluate_pre_trade(order, sample_portfolio, metrics)
     assert eval_res_halted.passed is False
@@ -179,7 +256,6 @@ async def test_paper_broker_execution(sample_portfolio):
     resp = await broker.submit_order(order)
     assert resp.success is True
 
-    # Trigger price update to execute paper fill
     await broker.on_market_tick(Symbol("AAPL"), Decimal("150.00"))
 
     positions = await broker.get_positions()
@@ -201,7 +277,6 @@ async def test_live_trading_engine(sample_portfolio):
     strategy_id = StrategyId("strat-test")
     df = pd.DataFrame({"close": [150.0, 149.0], "rsi": [20.0, 18.0]})
 
-    # Add signal rule to engine
     def long_cond(df: pd.DataFrame):
         return df["rsi"] < 30
 

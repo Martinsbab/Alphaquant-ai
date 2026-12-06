@@ -343,6 +343,16 @@ class SignalDirection(Enum):
         return 0
 
 
+class SignalType(str, Enum):
+    """Signal action type (BUY, SELL, HOLD)."""
+    BUY = "BUY"
+    SELL = "SELL"
+    HOLD = "HOLD"
+    LONG = "BUY"
+    SHORT = "SELL"
+    FLAT = "HOLD"
+
+
 class SignalStrength(Enum):
     """Signal strength enumeration."""
     WEAK = auto()
@@ -430,6 +440,7 @@ __all__ = [
     "AssetClass",
     "MarketDataType",
     "SignalDirection",
+    "SignalType",
     "SignalStrength",
     "OptimizationMethod",
     "RiskModel",

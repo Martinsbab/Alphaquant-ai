@@ -96,6 +96,13 @@ class BacktestOrderManager:
             return [o for o in active_list if o.symbol == sym_upper]
         return active_list
 
+    def get_submitted_orders(self, symbol: Optional[str] = None) -> List[Order]:
+        """Get all submitted orders."""
+        submitted_list = [o for o in self.orders.values() if o.status == OrderStatus.SUBMITTED]
+        if symbol:
+            return [o for o in submitted_list if o.symbol == symbol.upper()]
+        return submitted_list
+
     def get_order(self, order_id: str) -> Optional[Order]:
         """Get order by ID."""
         return self.orders.get(order_id)

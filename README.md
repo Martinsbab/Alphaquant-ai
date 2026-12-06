@@ -14,13 +14,29 @@ AlphaQuant AI
 │   ├── config/           # Configuration management
 │   └── shared/           # Shared kernel, utilities, exceptions, constants
 ├── tests/
-│   ├── unit/
-│   ├── integration/
-│   ├── e2e/
-│   └── fixtures/
 ├── scripts/
 ├── docs/
 └── configs/
+```
+
+### ⚡ 8-Stage Backtesting Architecture
+
+```
+Market Data
+      ↓
+Strategy
+      ↓
+Risk Engine
+      ↓
+Order Generation
+      ↓
+Execution Simulator
+      ↓
+Broker Simulator
+      ↓
+Portfolio
+      ↓
+Performance Analytics
 ```
 
 ## 🚀 Features

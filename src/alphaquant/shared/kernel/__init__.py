@@ -30,6 +30,7 @@ from alphaquant.shared.kernel.types import (
     AssetClass,
     MarketDataType,
     SignalDirection,
+    SignalType,
     SignalStrength,
     OptimizationMethod,
     RiskModel,

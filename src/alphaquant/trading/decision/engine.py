@@ -1,8 +1,8 @@
 """
-AlphaQuant AI - Institutional Trading Decision Engine Pipeline
+AlphaQuant AI - Institutional Decision Intelligence Engine Pipeline
 
-Executes multi-stage trade signal synthesis following Clean Architecture:
-Signal Aggregator -> Confidence Scoring -> Conflict Resolution -> Market Context -> Risk Context -> Execution Decision.
+Executes 7-Stage Multi-Factor Trade Synthesis:
+Prediction -> Confidence -> Market Regime -> HTF Trend -> News Filter -> Risk Filter -> Portfolio Exposure -> Decision (BUY/SELL/HOLD).
 """
 
 from __future__ import annotations
@@ -39,20 +39,58 @@ class ExecutionUrgency(Enum):
 
 
 @dataclass(frozen=True, slots=True)
-class SignalInput:
+class PredictionInput:
     """
-    Individual raw signal input from a strategy or signal generator.
+    ML Model Prediction Input.
 
     Attributes:
-        signal_id: Unique signal identifier.
-        symbol: Ticker or asset symbol.
-        direction: Direction (+1 for BUY, -1 for SELL, 0 for NEUTRAL).
-        weight: Signal rule weight/importance (default 1.0).
-        timestamp: Unix timestamp when signal was emitted.
-        raw_score: Raw signal score (-1.0 to +1.0).
-        strategy_name: Source strategy identifier.
-        metadata: Optional metadata dictionary.
+        symbol: Ticker symbol (e.g. 'EUR/USD').
+        direction: Direction (+1 for BUY, -1 for SELL).
+        probability: Model prediction confidence probability (e.g. 0.73).
+        model_id: ML model identifier.
+        raw_score: Raw directional score.
     """
+
+    symbol: str
+    direction: int
+    probability: float
+    model_id: str = "ML_Model_v1"
+    raw_score: float = 0.0
+
+
+@dataclass(frozen=True, slots=True)
+class HTFTrendContext:
+    """Higher Timeframe Trend Filter Context (e.g. H4/D1 Trend)."""
+
+    trend_direction: int = 1      # +1 Uptrend, -1 Downtrend, 0 Sideways
+    timeframe: str = "D1"
+    ema200_aligned: bool = True
+    adx: float = 28.0
+
+
+@dataclass(frozen=True, slots=True)
+class NewsFilterContext:
+    """High-Impact News Release Filter Context."""
+
+    is_news_active: bool = False
+    event_title: str = "None"
+    impact_level: str = "NONE"   # CRITICAL, HIGH, MEDIUM, NONE
+    minutes_to_release: int = 999
+
+
+@dataclass(frozen=True, slots=True)
+class ExposureContext:
+    """Portfolio Exposure & Margin Capacity Context."""
+
+    current_gross_exposure_pct: float = 25.0
+    max_gross_exposure_pct: float = 100.0
+    margin_utilization_pct: float = 20.0
+    max_margin_utilization_pct: float = 70.0
+
+
+@dataclass(frozen=True, slots=True)
+class SignalInput:
+    """Individual raw signal input."""
 
     signal_id: str
     symbol: str
@@ -66,7 +104,7 @@ class SignalInput:
 
 @dataclass(frozen=True, slots=True)
 class AggregatedSignal:
-    """Aggregated multi-signal summary for a single asset."""
+    """Aggregated multi-signal summary."""
 
     symbol: str
     net_direction: int
@@ -81,14 +119,14 @@ class ConfidenceScore:
     """Multi-factor confidence scoring breakdown."""
 
     overall_confidence: float  # 0.0 to 1.0
-    agreement_score: float     # Signal consensus agreement ratio (0.0 to 1.0)
-    weight_score: float        # Sum of contributing weights factor
-    quality_score: float       # Market/signal quality factor
+    agreement_score: float
+    weight_score: float
+    quality_score: float
 
 
 @dataclass(frozen=True, slots=True)
 class ResolvedConflict:
-    """Conflict resolution result across opposing signals."""
+    """Conflict resolution result."""
 
     symbol: str
     action: DecisionAction
@@ -100,7 +138,7 @@ class ResolvedConflict:
 
 @dataclass(frozen=True, slots=True)
 class MarketContext:
-    """Real-time market regime and liquidity environment state."""
+    """Real-time market regime state."""
 
     regime: str = "NORMAL"               # TRENDING_BULL, TRENDING_BEAR, RANGING, HIGH_VOLATILITY
     adx: float = 25.0
@@ -112,7 +150,7 @@ class MarketContext:
 
 @dataclass(frozen=True, slots=True)
 class RiskContext:
-    """Portfolio risk, drawdown, and capacity state."""
+    """Portfolio risk state."""
 
     available_cash: float = 100000.0
     current_drawdown: float = 0.0
@@ -136,13 +174,32 @@ class ExecutionDecision:
     created_at: float = field(default_factory=time.time)
 
 
-# --- Pipeline Stage Implementations ---
+@dataclass
+class DecisionPipelineResult:
+    """
+    7-Stage Decision Intelligence Pipeline Output Summary.
+    """
+
+    decision_id: str
+    symbol: str
+    final_decision: DecisionAction
+    prediction_prob: float
+    confidence_passed: bool
+    regime_passed: bool
+    htf_trend_passed: bool
+    news_filter_passed: bool
+    risk_filter_passed: bool
+    exposure_filter_passed: bool
+    target_size: float
+    urgency: ExecutionUrgency
+    rejection_stage: Optional[str]
+    stage_reasoning: List[str]
+
+
+# --- Pipeline Stage Evaluators ---
 
 class SignalAggregator:
-    """Stage 1: Aggregate multiple signals with time-decay and weights."""
-
     def aggregate(self, signals: List[SignalInput], decay_half_life_secs: float = 300.0) -> Dict[str, AggregatedSignal]:
-        """Aggregate signals grouped by symbol."""
         grouped: Dict[str, List[SignalInput]] = {}
         for s in signals:
             grouped.setdefault(s.symbol, []).append(s)
@@ -185,21 +242,14 @@ class SignalAggregator:
 
 
 class ConfidenceScorer:
-    """Stage 2: Evaluate multi-factor confidence scores."""
-
     def compute_confidence(self, agg: AggregatedSignal) -> ConfidenceScore:
-        """Compute consensus agreement and weight confidence."""
         if agg.signal_count == 0 or agg.total_weight == 0:
             return ConfidenceScore(0.0, 0.0, 0.0, 0.0)
 
-        # Agreement score: ratio of signals agreeing with net_direction
         agree_weight = sum(s.weight for s in agg.contributing_signals if s.direction == agg.net_direction)
         agreement_ratio = agree_weight / agg.total_weight if agg.total_weight > 0 else 0.0
 
-        # Weight score: logarithmic scaling of total weight
         weight_score = min(1.0, np.log1p(agg.total_weight) / np.log1p(10.0))
-
-        # Overall confidence score
         overall = agreement_ratio * 0.6 + weight_score * 0.4
 
         return ConfidenceScore(
@@ -211,10 +261,7 @@ class ConfidenceScorer:
 
 
 class ConflictResolver:
-    """Stage 3: Resolve opposing signals (BUY vs SELL)."""
-
     def resolve(self, agg: AggregatedSignal, confidence: ConfidenceScore) -> ResolvedConflict:
-        """Resolve opposing signal directions via weighted consensus."""
         buy_weight = sum(s.weight for s in agg.contributing_signals if s.direction > 0)
         sell_weight = sum(s.weight for s in agg.contributing_signals if s.direction < 0)
 
@@ -250,27 +297,22 @@ class ConflictResolver:
 
 
 class MarketContextEvaluator:
-    """Stage 4: Adjust decision based on market regime, ADX, ATR, and liquidity."""
-
     def evaluate(
         self,
         conflict_res: ResolvedConflict,
         confidence: ConfidenceScore,
         mkt_context: MarketContext,
     ) -> Tuple[DecisionAction, float, List[str]]:
-        """Adjust action and confidence based on market context filters."""
         reasoning: List[str] = [conflict_res.reason]
         action = conflict_res.action
         adjusted_conf = confidence.overall_confidence
 
-        # Filter out illiquid assets or extreme bid-ask spreads
         if not mkt_context.is_liquid or mkt_context.spread_bps > 30.0:
             action = DecisionAction.HOLD
             adjusted_conf *= 0.2
             reasoning.append(f"Market Context Filter: High spread ({mkt_context.spread_bps:.1f} bps) or illiquid market.")
             return action, adjusted_conf, reasoning
 
-        # Regime Alignment check
         if action == DecisionAction.BUY and mkt_context.regime == "TRENDING_BEAR":
             adjusted_conf *= 0.5
             reasoning.append("Market Context Warning: Counter-trend BUY signal in TRENDING_BEAR regime.")
@@ -285,8 +327,6 @@ class MarketContextEvaluator:
 
 
 class RiskContextEvaluator:
-    """Stage 5: Enforce portfolio risk limits, drawdown caps, and kill switches."""
-
     def evaluate(
         self,
         symbol: str,
@@ -294,10 +334,8 @@ class RiskContextEvaluator:
         confidence: float,
         risk_context: RiskContext,
     ) -> Tuple[DecisionAction, float, List[str]]:
-        """Enforce risk rules and compute target position size."""
         reasoning: List[str] = []
 
-        # 1. Kill Switch check
         if risk_context.kill_switch_active or risk_context.current_drawdown >= risk_context.max_drawdown_limit:
             reasoning.append(f"Risk Override: Kill Switch active or Max Drawdown limit reached ({risk_context.current_drawdown:.1%}).")
             return DecisionAction.CLOSE_ALL, 0.0, reasoning
@@ -305,7 +343,6 @@ class RiskContextEvaluator:
         if action == DecisionAction.HOLD:
             return DecisionAction.HOLD, 0.0, ["Action is HOLD; zero position change."]
 
-        # 2. Position Sizing calculation
         base_size = risk_context.max_position_size * confidence
         target_size = min(base_size, risk_context.available_cash * 0.95)
 
@@ -318,15 +355,158 @@ class RiskContextEvaluator:
 
 class DecisionEngine:
     """
-    Main Decision Engine Pipeline Orchestrator.
+    7-Stage Institutional Decision Intelligence Engine.
+
+    Pipeline Architecture:
+    Prediction -> Confidence -> Market Regime -> HTF Trend -> News Filter -> Risk Filter -> Exposure -> Decision
     """
 
-    def __init__(self) -> None:
+    def __init__(self, min_confidence_threshold: float = 0.60) -> None:
+        self.min_confidence_threshold = min_confidence_threshold
         self.aggregator = SignalAggregator()
         self.confidence_scorer = ConfidenceScorer()
         self.conflict_resolver = ConflictResolver()
         self.market_evaluator = MarketContextEvaluator()
         self.risk_evaluator = RiskContextEvaluator()
+
+    def process_prediction(
+        self,
+        prediction: PredictionInput,
+        market_context: Optional[MarketContext] = None,
+        htf_context: Optional[HTFTrendContext] = None,
+        news_context: Optional[NewsFilterContext] = None,
+        risk_context: Optional[RiskContext] = None,
+        exposure_context: Optional[ExposureContext] = None,
+    ) -> DecisionPipelineResult:
+        """
+        Execute 7-stage decision intelligence pipeline for ML model prediction.
+        """
+        mkt = market_context or MarketContext()
+        htf = htf_context or HTFTrendContext()
+        news = news_context or NewsFilterContext()
+        risk = risk_context or RiskContext()
+        exp = exposure_context or ExposureContext()
+
+        reasoning: List[str] = [
+            f"Prediction Received: Direction={prediction.direction} (+1 BUY / -1 SELL), Prob={prediction.probability:.2f}."
+        ]
+
+        # Stage 1: Confidence Filter
+        conf_passed = prediction.probability >= self.min_confidence_threshold
+        if not conf_passed:
+            reasoning.append(f"Stage 1 Rejected: Confidence ({prediction.probability:.2f}) < Threshold ({self.min_confidence_threshold:.2f}).")
+            return self._build_result(
+                prediction.symbol, DecisionAction.HOLD, prediction.probability,
+                False, False, False, False, False, False, 0.0, ExecutionUrgency.LOW, "Confidence Filter", reasoning
+            )
+        reasoning.append(f"Stage 1 Approved: Confidence ({prediction.probability:.2f}) >= Threshold.")
+
+        # Stage 2: Market Regime Filter
+        regime_passed = True
+        if prediction.direction > 0 and mkt.regime == "TRENDING_BEAR":
+            regime_passed = False
+            reasoning.append("Stage 2 Rejected: Cannot BUY during TRENDING_BEAR regime.")
+        elif prediction.direction < 0 and mkt.regime == "TRENDING_BULL":
+            regime_passed = False
+            reasoning.append("Stage 2 Rejected: Cannot SELL during TRENDING_BULL regime.")
+        if not regime_passed:
+            return self._build_result(
+                prediction.symbol, DecisionAction.HOLD, prediction.probability,
+                True, False, False, False, False, False, 0.0, ExecutionUrgency.LOW, "Market Regime Filter", reasoning
+            )
+        reasoning.append(f"Stage 2 Approved: Market Regime ({mkt.regime}) aligned.")
+
+        # Stage 3: Higher Timeframe Trend Filter
+        htf_passed = True
+        if prediction.direction > 0 and htf.trend_direction < 0:
+            htf_passed = False
+            reasoning.append(f"Stage 3 Rejected: Counter-trend BUY against HTF ({htf.timeframe}) Downtrend.")
+        elif prediction.direction < 0 and htf.trend_direction > 0:
+            htf_passed = False
+            reasoning.append(f"Stage 3 Rejected: Counter-trend SELL against HTF ({htf.timeframe}) Uptrend.")
+        if not htf_passed:
+            return self._build_result(
+                prediction.symbol, DecisionAction.HOLD, prediction.probability,
+                True, True, False, False, False, False, 0.0, ExecutionUrgency.LOW, "HTF Trend Filter", reasoning
+            )
+        reasoning.append(f"Stage 3 Approved: HTF Trend ({htf.timeframe}) aligned.")
+
+        # Stage 4: News Filter
+        news_passed = not (news.is_news_active and news.impact_level in ("CRITICAL", "HIGH"))
+        if not news_passed:
+            reasoning.append(f"Stage 4 Rejected: High-impact news event active ({news.event_title}).")
+            return self._build_result(
+                prediction.symbol, DecisionAction.HOLD, prediction.probability,
+                True, True, True, False, False, False, 0.0, ExecutionUrgency.LOW, "News Filter", reasoning
+            )
+        reasoning.append("Stage 4 Approved: No conflicting high-impact news active.")
+
+        # Stage 5: Risk Filter
+        risk_passed = not risk.kill_switch_active and risk.current_drawdown < risk.max_drawdown_limit
+        if not risk_passed:
+            reasoning.append(f"Stage 5 Rejected: Kill Switch active or Max Drawdown limit ({risk.current_drawdown:.1%}) reached.")
+            return self._build_result(
+                prediction.symbol, DecisionAction.CLOSE_ALL, prediction.probability,
+                True, True, True, True, False, False, 0.0, ExecutionUrgency.KILL, "Risk Filter", reasoning
+            )
+        reasoning.append("Stage 5 Approved: Portfolio risk limits satisfied.")
+
+        # Stage 6: Portfolio Exposure Filter
+        exposure_passed = (
+            exp.current_gross_exposure_pct < exp.max_gross_exposure_pct
+            and exp.margin_utilization_pct < exp.max_margin_utilization_pct
+        )
+        if not exposure_passed:
+            reasoning.append(f"Stage 6 Rejected: Exposure limit ({exp.current_gross_exposure_pct:.1f}%) or Margin utilization limit ({exp.margin_utilization_pct:.1f}%) exceeded.")
+            return self._build_result(
+                prediction.symbol, DecisionAction.HOLD, prediction.probability,
+                True, True, True, True, True, False, 0.0, ExecutionUrgency.LOW, "Portfolio Exposure Filter", reasoning
+            )
+        reasoning.append("Stage 6 Approved: Portfolio exposure & margin capacity verified.")
+
+        # Stage 7: Decision Synthesis
+        action = DecisionAction.BUY if prediction.direction > 0 else DecisionAction.SELL
+        target_size = min(risk.max_position_size * prediction.probability, risk.available_cash * 0.95)
+        urgency = ExecutionUrgency.HIGH if prediction.probability >= 0.80 else ExecutionUrgency.MEDIUM
+        reasoning.append(f"Stage 7 Decision Finalized: {action.name} {prediction.symbol} (Target Size: ${target_size:,.2f}, Urgency: {urgency.name}).")
+
+        return self._build_result(
+            prediction.symbol, action, prediction.probability,
+            True, True, True, True, True, True, round(target_size, 2), urgency, None, reasoning
+        )
+
+    def _build_result(
+        self,
+        symbol: str,
+        action: DecisionAction,
+        prob: float,
+        conf_p: bool,
+        reg_p: bool,
+        htf_p: bool,
+        news_p: bool,
+        risk_p: bool,
+        exp_p: bool,
+        size: float,
+        urgency: ExecutionUrgency,
+        rejection_stage: Optional[str],
+        reasoning: List[str],
+    ) -> DecisionPipelineResult:
+        return DecisionPipelineResult(
+            decision_id=str(uuid.uuid4()),
+            symbol=symbol,
+            final_decision=action,
+            prediction_prob=prob,
+            confidence_passed=conf_p,
+            regime_passed=reg_p,
+            htf_trend_passed=htf_p,
+            news_filter_passed=news_p,
+            risk_filter_passed=risk_p,
+            exposure_filter_passed=exp_p,
+            target_size=size,
+            urgency=urgency,
+            rejection_stage=rejection_stage,
+            stage_reasoning=reasoning,
+        )
 
     def process_pipeline(
         self,
@@ -334,40 +514,22 @@ class DecisionEngine:
         market_context: Optional[MarketContext] = None,
         risk_context: Optional[RiskContext] = None,
     ) -> List[ExecutionDecision]:
-        """
-        Execute complete 6-stage decision pipeline.
-
-        Pipeline Stages:
-        Signal Aggregator -> Confidence Scoring -> Conflict Resolution -> Market Context -> Risk Context -> Execution Decision.
-        """
+        """Backward-compatible multi-signal pipeline orchestrator."""
         if not signals:
             return []
 
         mkt_ctx = market_context or MarketContext()
         risk_ctx = risk_context or RiskContext()
-
-        # 1. Signal Aggregator
         aggregated_signals = self.aggregator.aggregate(signals)
-
         decisions: List[ExecutionDecision] = []
 
         for symbol, agg in aggregated_signals.items():
-            # 2. Confidence Scoring
             confidence = self.confidence_scorer.compute_confidence(agg)
-
-            # 3. Conflict Resolution
             conflict_res = self.conflict_resolver.resolve(agg, confidence)
-
-            # 4. Market Context
             action_mkt, conf_mkt, reasoning_mkt = self.market_evaluator.evaluate(conflict_res, confidence, mkt_ctx)
-
-            # 5. Risk Context
             action_final, target_size, reasoning_risk = self.risk_evaluator.evaluate(symbol, action_mkt, conf_mkt, risk_ctx)
-
-            # 6. Execution Decision
             all_reasoning = reasoning_mkt + reasoning_risk
 
-            # Determine urgency
             if action_final == DecisionAction.CLOSE_ALL:
                 urgency = ExecutionUrgency.KILL
             elif conf_mkt >= 0.80:
@@ -394,6 +556,10 @@ class DecisionEngine:
 __all__ = [
     "DecisionAction",
     "ExecutionUrgency",
+    "PredictionInput",
+    "HTFTrendContext",
+    "NewsFilterContext",
+    "ExposureContext",
     "SignalInput",
     "AggregatedSignal",
     "ConfidenceScore",
@@ -401,6 +567,7 @@ __all__ = [
     "MarketContext",
     "RiskContext",
     "ExecutionDecision",
+    "DecisionPipelineResult",
     "SignalAggregator",
     "ConfidenceScorer",
     "ConflictResolver",

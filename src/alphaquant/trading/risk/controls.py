@@ -316,4 +316,90 @@ __all__ = [
     "PositionLimitRule",
     "KillSwitch",
     "RiskControls",
+    "RiskControlConfig",
+    "RiskControlEngine",
 ]
+
+
+@dataclass
+class RiskControlConfig:
+    """Configuration for RiskControlEngine limits."""
+
+    max_gross_leverage: float = 3.0
+    max_daily_loss_limit: float = 5000.0
+    max_drawdown_limit: float = 0.15
+    max_position_size_pct: float = 0.25
+    kill_switch_enabled: bool = False
+
+
+class RiskControlEngine:
+    """Engine interface for pre-trade risk controls and circuit breakers."""
+
+    def __init__(self, config: Optional[RiskControlConfig] = None) -> None:
+        self.config: RiskControlConfig = config or RiskControlConfig()
+        self.kill_switch: KillSwitch = KillSwitch()
+        if self.config.kill_switch_enabled:
+            self.kill_switch.trigger_halt("Enabled via config")
+
+    def is_kill_switch_engaged(self) -> bool:
+        return self.kill_switch.is_active
+
+    def engage_kill_switch(self, reason: str) -> None:
+        self.kill_switch.trigger_halt(reason)
+
+    def reset_kill_switch(self) -> None:
+        self.kill_switch.reset()
+
+    def check_leverage(self, total_equity: float, total_position_exposure: float) -> tuple[bool, str]:
+        if total_equity <= 0:
+            return False, "Leverage breach: zero or negative equity"
+        leverage = total_position_exposure / total_equity
+        if leverage > self.config.max_gross_leverage:
+            return False, f"Leverage breach: {leverage:.2f}x exceeds maximum limit of {self.config.max_gross_leverage:.2f}x"
+        return True, ""
+
+    def check_daily_loss(self, current_daily_pnl: float) -> tuple[bool, str]:
+        if current_daily_pnl < -abs(self.config.max_daily_loss_limit):
+            return False, f"Daily loss limit breached: {current_daily_pnl:.2f} < -{self.config.max_daily_loss_limit:.2f}"
+        return True, ""
+
+    def check_drawdown(self, peak_equity: float, current_equity: float) -> tuple[bool, str]:
+        if peak_equity <= 0:
+            return False, "Drawdown limit breached: invalid peak equity"
+        dd = (peak_equity - current_equity) / peak_equity
+        if dd > self.config.max_drawdown_limit:
+            return False, f"Drawdown limit breached: {dd:.2%} exceeds maximum limit of {self.config.max_drawdown_limit:.2%}"
+        return True, ""
+
+    def check_position_size(self, portfolio_equity: float, proposed_position_value: float) -> tuple[bool, str]:
+        if portfolio_equity <= 0:
+            return False, "Position size cap exceeded: zero or negative equity"
+        pct = proposed_position_value / portfolio_equity
+        if pct > self.config.max_position_size_pct:
+            return False, f"Position size cap exceeded: {pct:.2%} exceeds limit of {self.config.max_position_size_pct:.2%}"
+        return True, ""
+
+    def calculate_var_95(self, portfolio_value: float, daily_volatility: float) -> float:
+        # Parametric 95% 1-day VaR (Z = 1.645)
+        return float(1.645 * daily_volatility * portfolio_value)
+
+    def validate_trade(
+        self,
+        total_equity: float,
+        total_position_exposure: float,
+        current_daily_pnl: float,
+        proposed_position_value: float,
+    ) -> tuple[bool, str]:
+        if self.is_kill_switch_engaged():
+            return False, f"KILL SWITCH ENGAGED: {self.kill_switch.halt_reason}"
+        passed, reason = self.check_leverage(total_equity, total_position_exposure)
+        if not passed:
+            return False, reason
+        passed, reason = self.check_daily_loss(current_daily_pnl)
+        if not passed:
+            return False, reason
+        passed, reason = self.check_position_size(total_equity, proposed_position_value)
+        if not passed:
+            return False, reason
+        return True, ""
+

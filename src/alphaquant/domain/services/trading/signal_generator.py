@@ -11,7 +11,7 @@ from typing import Optional
 import logging
 
 from alphaquant.domain.entities.signal import Signal
-from alphaquant.shared.kernel.types import SignalType
+from alphaquant.shared.kernel.types import SignalDirection, SignalType, StrategyId, Symbol
 
 logger = logging.getLogger(__name__)
 
@@ -48,14 +48,25 @@ class SignalGenerator:
         Returns:
             Constructed Signal domain entity.
         """
+        if signal_type == SignalType.BUY:
+            direction = SignalDirection.LONG
+        elif signal_type == SignalType.SELL:
+            direction = SignalDirection.SHORT
+        else:
+            direction = SignalDirection.FLAT
+
+        strat_id = StrategyId(strategy_id) if strategy_id else None
+
         signal = Signal(
-            symbol=symbol.upper(),
+            strategy_id=strat_id,
+            symbol=Symbol(symbol.upper()),
+            direction=direction,
             signal_type=signal_type,
             strength=strength,
+            price=target_price,
             target_price=target_price,
             stop_loss_price=stop_loss_price,
             take_profit_price=take_profit_price,
-            strategy_id=strategy_id,
             timeframe=timeframe,
         )
         logger.info(f"Generated signal {signal.id} for {signal.symbol}: {signal.signal_type.value} (strength: {signal.strength})")

@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AlphaQuant AI - Institutional Trading Terminal</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <div class="terminal-container">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="brand">
+        <span>ALPHAQUANT</span>
+        <span class="brand-badge">PRO v1.0</span>
+      </div>
+
+      <ul class="nav-menu">
+        <li class="nav-item" data-nav="dashboard"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>Dashboard</li>
+        <li class="nav-item" data-nav="live-trading"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>Live Trading</li>
+        <li class="nav-item" data-nav="paper-trading"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>Paper Trading</li>
+        <li class="nav-item" data-nav="portfolio"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>Portfolio</li>
+        <li class="nav-item" data-nav="strategies"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>Strategies</li>
+        <li class="nav-item" data-nav="backtesting"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>Backtesting</li>
+        <li class="nav-item" data-nav="ml-models"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L5.6 15.08a2 2 0 00-1.148.163l-.707.353a2 2 0 00-1.022 1.488l-.29 2.032a2 2 0 001.98 2.284h15.154a2 2 0 001.98-2.284l-.29-2.032a2 2 0 00-1.022-1.488l-.707-.353z"/></svg>ML Models</li>
+        <li class="nav-item" data-nav="monitoring"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>Monitoring</li>
+        <li class="nav-item" data-nav="alerts"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>Alerts</li>
+        <li class="nav-item active" data-nav="settings" id="nav-settings"><svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/></svg>Settings</li>
+      </ul>
+
+      <div class="status-bar">
+        <div><span class="status-indicator"></span><span id="sys-status">ONLINE</span></div>
+        <div id="sys-clock">21:17:00 UTC</div>
+      </div>
+    </aside>
+
+    <!-- Main Window Area -->
+    <main class="main-window">
+      <!-- Window Header with Main Tabs -->
+      <header class="window-header">
+        <div class="main-tabs">
+          <button class="tab-button" data-tab="dashboard-panel">Executive Dashboard</button>
+          <button class="tab-button" data-tab="live-trading-panel">Trading Terminal</button>
+          <button class="tab-button" data-tab="paper-trading-panel">Paper Trading</button>
+          <button class="tab-button" data-tab="strategy-center-panel">Strategy Center</button>
+          <button class="tab-button" data-tab="ml-dashboard-panel">ML Dashboard</button>
+          <button class="tab-button" data-tab="monitoring-panel">Monitoring</button>
+          <button class="tab-button" data-tab="risk-dashboard-panel">Risk Dashboard</button>
+          <button class="tab-button" data-tab="backtesting-lab-panel">Backtesting Lab</button>
+          <button class="tab-button active" data-tab="sys-admin-panel">System Admin</button>
+          <button class="tab-button" data-tab="portfolio-tab">Portfolio</button>
+          <button class="tab-button" data-tab="positions">Positions</button>
+          <button class="tab-button" data-tab="orders">Orders</button>
+          <button class="tab-button" data-tab="signals">Signals</button>
+          <button class="tab-button" data-tab="logs">Logs</button>
+          <button class="tab-button" data-tab="metrics">Metrics</button>
+          <button class="tab-button" data-tab="news">News</button>
+          <button class="tab-button" data-tab="health">Health</button>
+        </div>
+      </header>
+
+      <!-- Window Content Area -->
+      <section class="window-content">
+        <!-- 1. Executive Dashboard Panel -->
+        <div class="view-panel" id="view-dashboard-panel">
+          <div class="panel-header">
+            <h2>Executive Summary</h2>
+            <p class="panel-subtitle">Real-time portfolio equity, risk metrics, and system throughput.</p>
+          </div>
+          <div class="screen-state-container"></div>
+          <div class="screen-content-container"></div>
+        </div>
+
+        <!-- 2. Trading Terminal Panel -->
+        <div class="view-panel" id="view-live-trading-panel">
+          <div class="panel-header">
+            <h2>Trading Terminal</h2>
+            <p class="panel-subtitle">Live execution engine status, symbol routing, and market orders.</p>
+          </div>
+          <div class="screen-state-container"></div>
+          <div class="screen-content-container"></div>
+        </div>
+
+        <!-- 3. Paper Trading Panel -->
+        <div class="view-panel" id="view-paper-trading-panel">
+          <div class="panel-header">
+            <h2>Paper Trading</h2>
+            <p class="panel-subtitle">Simulated order execution and sandbox portfolio testing.</p>
+          </div>
+          <div class="screen-state-container"></div>
+          <div class="screen-content-container"></div>
+        </div>
+
+        <!-- 4. Strategy Center Panel -->
+        <div class="view-panel" id="view-strategy-center-panel">
+          <div class="panel-header">
+            <h2>Strategy Center</h2>
+            <p class="panel-subtitle">Active quantitative alpha signals and strategy execution allocation.</p>
+          </div>
+          <div class="screen-state-container"></div>
+          <div class="screen-content-container"></div>
+        </div>
+
+        <!-- 5. ML Dashboard Panel -->
+        <div class="view-panel" id="view-ml-dashboard-panel">
+          <div class="panel-header">
+            <h2>ML Observatory</h2>
+            <p class="panel-subtitle">Model telemetry, prediction confidence scores, and feature drift metrics.</p>
+          </div>
+          <div class="screen-state-container"></div>
+          <div class="screen-content-container"></div>
+        </div>
+
+        <!-- 6. Monitoring Panel -->
+        <div class="view-panel" id="view-monitoring-panel">
+          <div class="panel-header">
+            <h2>Monitoring & Telemetry</h2>
+            <p class="panel-subtitle">System resource utilization, network latency (p50/p95/p99), and process health.</p>
+          </div>
+          <div class="screen-state-container"></div>
+          <div class="screen-content-container"></div>
+        </div>
+
+        <!-- 7. Backtesting Lab Panel -->
+        <div class="view-panel" id="view-backtesting-lab-panel">
+          <div class="panel-header">
+            <h2>Backtesting Lab</h2>
+            <p class="panel-subtitle">Historical vectorbt & Backtrader strategy backtest analytics.</p>
+          </div>
+          <div class="screen-state-container"></div>
+          <div class="screen-content-container"></div>
+        </div>
+
+        <!-- 8. Risk Dashboard Panel -->
+        <div class="view-panel" id="view-risk-dashboard-panel">
+          <div class="panel-header">
+            <h2>Risk Dashboard</h2>
+            <p class="panel-subtitle">Value-at-Risk (VaR), drawdown limits, factor exposure, and circuit breakers.</p>
+          </div>
+          <div class="screen-state-container"></div>
+          <div class="screen-content-container"></div>
+        </div>
+
+        <!-- 9. System Administration View Panel -->
+        <div class="view-panel active" id="view-sys-admin-panel">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <div>
+              <h2 style="font-size: 1.3rem; font-weight: 700; color: var(--text-main);">System Administration & Infrastructure</h2>
+              <p style="color: var(--text-muted); font-size: 0.85rem;">Infrastructure container state, active broker adapters, database connectivity, and system logs.</p>
+            </div>
+            <span style="background: var(--bg-card); color: var(--accent-cyan); border: 1px solid var(--border-color); font-size: 0.85rem; padding: 6px 14px; border-radius: 6px; font-weight: 600; font-family: var(--font-mono);">
+              API VERSION: v1.0.0 PaaS
+            </span>
+          </div>
+
+          <div class="screen-state-container"></div>
+          <div class="screen-content-container">
+            <!-- Top Row: Operational Overview Grid -->
+            <div class="grid-4" style="margin-bottom: 20px;">
+              <div class="card">
+                <div class="card-title">Active Broker Adapter</div>
+                <div class="card-value metric-cyan" id="sys-active-broker">OANDA v20</div>
+                <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">Forex REST/Streaming API</div>
+              </div>
+
+              <div class="card">
+                <div class="card-title">Docker Orchestration</div>
+                <div class="card-value metric-green" id="sys-docker-status">CONTAINERIZED</div>
+                <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">5 Services Healthy</div>
+              </div>
+
+              <div class="card">
+                <div class="card-title">Platform Service Health</div>
+                <div class="card-value metric-green" id="sys-service-health">100% ONLINE</div>
+                <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">FastAPI Async Engine</div>
+              </div>
+
+              <div class="card">
+                <div class="card-title">API Endpoint Version</div>
+                <div class="card-value metric-cyan" id="sys-api-version">v1.0.0</div>
+                <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">REST + WebSockets</div>
+              </div>
+            </div>
+
+            <!-- Middle Row: Database, Redis, Prometheus, Grafana Stack Grid -->
+            <div class="grid-4" style="margin-bottom: 20px;">
+              <div class="card">
+                <div class="card-title">PostgreSQL Database</div>
+                <div class="card-value metric-green" id="sys-db-status">CONNECTED</div>
+                <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">PostgreSQL 16 (alphaquant_db)</div>
+              </div>
+
+              <div class="card">
+                <div class="card-title">Redis Broker & Cache</div>
+                <div class="card-value metric-green" id="sys-redis-status">CONNECTED</div>
+                <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">Redis 7 (Port 6379)</div>
+              </div>
+
+              <div class="card">
+                <div class="card-title">Prometheus Metrics Exporter</div>
+                <div class="card-value metric-green" id="sys-prom-status">ONLINE</div>
+                <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">Scrape interval: 15s</div>
+              </div>
+
+              <div class="card">
+                <div class="card-title">Grafana Visualizer</div>
+                <div class="card-value metric-green" id="sys-grafana-status">ONLINE</div>
+                <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">Port 3000 (Admin Dashboard)</div>
+              </div>
+            </div>
+
+            <!-- Bottom Console: Real-Time System Log Stream -->
+            <div class="card" style="display: flex; flex-direction: column;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                <h3 class="card-title" style="font-weight: 600;">Structured JSON Application Logs Stream</h3>
+                <span style="font-size: 0.75rem; color: var(--text-muted); font-family: var(--font-mono);">FORMAT: JSON / CORRELATION_ID</span>
+              </div>
+
+              <div style="font-family: var(--font-mono); font-size: 0.8rem; background: #080b10; border-radius: 6px; padding: 14px; border: 1px solid var(--border-color); height: 200px; overflow-y: auto;">
+                <p style="color: var(--accent-cyan);">{"timestamp": "2026-08-04T21:17:00Z", "level": "INFO", "logger": "alphaquant.presentation.api", "message": "FastAPI PaaS Engine initialized.", "correlation_id": "a901-bf22"}</p>
+                <p style="color: var(--accent-green);">{"timestamp": "2026-08-04T21:17:02Z", "level": "INFO", "logger": "alphaquant.infrastructure.database", "message": "PostgreSQL connection pool healthy (10 active connections).", "correlation_id": "a901-bf22"}</p>
+                <p style="color: var(--accent-green);">{"timestamp": "2026-08-04T21:17:05Z", "level": "INFO", "logger": "alphaquant.trading.broker", "message": "OANDA v20 adapter session authenticated.", "correlation_id": "c812-d904"}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 10. Portfolio View Panel -->
+        <div class="view-panel" id="view-portfolio-tab">
+          <div class="panel-header">
+            <h2>Portfolio & Asset Allocation</h2>
+            <p class="panel-subtitle">Real-time account equity, cash balances, margin utilization, and risk exposure.</p>
+          </div>
+          <div class="screen-state-container"></div>
+          <div class="screen-content-container"></div>
+        </div>
+
+        <!-- 11. Positions View Panel -->
+        <div class="view-panel" id="view-positions">
+          <div class="panel-header">
+            <h2>Active Positions</h2>
+            <p class="panel-subtitle">Real-time open trading positions, unrealized PnL, and market valuations.</p>
+          </div>
+          <div class="screen-state-container"></div>
+          <div class="screen-content-container"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
