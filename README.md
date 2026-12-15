@@ -1,6 +1,14 @@
 # AlphaQuant AI
 
-**AlphaQuant AI** is a production-grade quantitative trading platform with AI/ML integration, built with Python 3.12+ using clean architecture principles.
+**AlphaQuant AI** is a quantitative trading platform under integration, built with Python 3.12+ using clean architecture principles. It is not production-ready or authorized for live trading.
+
+## RC1 integration status
+
+This repository is under staging/paper integration. Trading orders, engine
+controls and market/order/position WebSockets currently return unavailable
+responses; they are not connected to authenticated execution or authoritative
+account data. Do not use this branch for live trading. See
+[RC1 implementation status](docs/RC1_IMPLEMENTATION_STATUS.md).
 
 ## 🏗️ Architecture
 

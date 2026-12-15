@@ -96,7 +96,7 @@ class BaseController {
         stateContainer.innerHTML = `
           <div class="state-card state-loading">
             <div class="spinner"></div>
-            <p>Loading real-time telemetry & API metrics...</p>
+            <p>Loading available service data...</p>
           </div>`;
       }
       if (contentContainer) contentContainer.style.display = 'none';
@@ -106,9 +106,9 @@ class BaseController {
         stateContainer.innerHTML = `
           <div class="state-card state-error">
             <div class="state-icon text-red">⚠️</div>
-            <h3>Telemetry Service Connection Failed</h3>
+            <h3>Data Unavailable</h3>
             <p>${escapeHTML(this.error ? this.error.message : 'Network failure')}</p>
-            <button class="btn-retry" onclick="window.AlphaQuantAppShell.retryScreen('${this.id}')">Retry Connection</button>
+            <button class="btn-retry" onclick="window.AlphaQuantAppShell.retryScreen('${this.id}')">Retry</button>
           </div>`;
       }
       if (contentContainer) contentContainer.style.display = 'none';
@@ -256,7 +256,7 @@ class PaperTradingController extends BaseController {
       <div class="grid-4">
         <div class="card">
           <div class="card-title">Paper Account Equity</div>
-          <div class="card-value metric-cyan">$${(p.total_equity || 100000).toLocaleString()}</div>
+          <div class="card-value metric-cyan">$${(p.total_equity || 0).toLocaleString()}</div>
           <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">Simulated Balance</div>
         </div>
         <div class="card">
@@ -333,34 +333,11 @@ class MLController extends BaseController {
   }
 
   async fetchData() {
-    return await fetchJSON('/api/v1/monitoring/metrics');
+    throw new Error('Model registry and evaluation API are not integrated.');
   }
 
-  renderContent(container, metrics) {
-    container.innerHTML = `
-      <div class="grid-4">
-        <div class="card">
-          <div class="card-title">Model Accuracy</div>
-          <div class="card-value metric-green">87.4%</div>
-          <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">Out-of-sample directional</div>
-        </div>
-        <div class="card">
-          <div class="card-title">Feature Drift Index</div>
-          <div class="card-value metric-cyan">0.021</div>
-          <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">KS-Test Score</div>
-        </div>
-        <div class="card">
-          <div class="card-title">Optuna Trials</div>
-          <div class="card-value metric-green">500</div>
-          <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">Hyperparameter Optimization</div>
-        </div>
-        <div class="card">
-          <div class="card-title">Inference Speed</div>
-          <div class="card-value metric-cyan">0.12ms</div>
-          <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">LightGBM Latency</div>
-        </div>
-      </div>
-    `;
+  renderContent(container) {
+    container.textContent = 'Model data is unavailable.';
   }
 }
 
@@ -390,7 +367,7 @@ class MonitoringController extends BaseController {
       <div class="grid-4">
         <div class="card">
           <div class="card-title">System Status</div>
-          <div class="card-value metric-green">${escapeHTML(h.status || 'HEALTHY')}</div>
+          <div class="card-value metric-green">${escapeHTML(h.status || 'UNVERIFIED')}</div>
           <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">Overall Cluster Health</div>
         </div>
         <div class="card">
@@ -405,7 +382,7 @@ class MonitoringController extends BaseController {
         </div>
         <div class="card">
           <div class="card-title">Order Routing Latency (p95)</div>
-          <div class="card-value metric-green">${(l.order_routing?.p95_ms || 8.5).toFixed(2)}ms</div>
+          <div class="card-value metric-green">${l.order_routing?.count ? Number(l.order_routing.p95_ms).toFixed(2) + 'ms' : 'UNAVAILABLE'}</div>
           <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">Execution Roundtrip</div>
         </div>
       </div>
@@ -425,39 +402,11 @@ class RiskController extends BaseController {
   }
 
   async fetchData() {
-    const [metrics, health] = await Promise.all([
-      fetchJSON('/api/v1/metrics'),
-      fetchJSON('/api/v1/monitoring/health')
-    ]);
-    return { metrics, health };
+    throw new Error('Verified risk metrics and kill switch are not integrated.');
   }
 
-  renderContent(container, data) {
-    const m = data.metrics || {};
-    container.innerHTML = `
-      <div class="grid-4">
-        <div class="card">
-          <div class="card-title">Value-at-Risk (95% VaR)</div>
-          <div class="card-value metric-red">$2,450.00</div>
-          <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">1-Day Monte Carlo VaR</div>
-        </div>
-        <div class="card">
-          <div class="card-title">Max Drawdown Limit</div>
-          <div class="card-value metric-amber">${((m.max_drawdown || 0) * 100).toFixed(2)}%</div>
-          <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">Hard Stop Limit: 15%</div>
-        </div>
-        <div class="card">
-          <div class="card-title">Circuit Breaker Status</div>
-          <div class="card-value metric-green">ARMED / NORMAL</div>
-          <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">Auto-Kill Switch Active</div>
-        </div>
-        <div class="card">
-          <div class="card-title">Broker Connectivity</div>
-          <div class="card-value metric-green">100% OK</div>
-          <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">OANDA v20 Socket</div>
-        </div>
-      </div>
-    `;
+  renderContent(container) {
+    container.textContent = 'Risk controls are unavailable.';
   }
 }
 
@@ -473,35 +422,11 @@ class BacktestingController extends BaseController {
   }
 
   async fetchData() {
-    return await fetchJSON('/api/v1/metrics');
+    throw new Error('Historical backtest result API is not integrated.');
   }
 
-  renderContent(container, metrics) {
-    const m = metrics || {};
-    container.innerHTML = `
-      <div class="grid-4">
-        <div class="card">
-          <div class="card-title">Backtest Sharpe Ratio</div>
-          <div class="card-value metric-green">${(m.sharpe_ratio || 0).toFixed(2)}</div>
-          <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">Annualized Vectorbt</div>
-        </div>
-        <div class="card">
-          <div class="card-title">Total Trade Executions</div>
-          <div class="card-value metric-cyan">${m.total_trades || 0}</div>
-          <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">Historical Trades</div>
-        </div>
-        <div class="card">
-          <div class="card-title">Win Rate Percentage</div>
-          <div class="card-value metric-green">${((m.win_rate || 0) * 100).toFixed(1)}%</div>
-          <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">Profitable Trades</div>
-        </div>
-        <div class="card">
-          <div class="card-title">Profit Factor</div>
-          <div class="card-value metric-cyan">${(m.profit_factor || 0).toFixed(2)}</div>
-          <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">Gross Profit / Gross Loss</div>
-        </div>
-      </div>
-    `;
+  renderContent(container) {
+    container.textContent = 'Backtest results are unavailable.';
   }
 }
 
@@ -521,7 +446,7 @@ class SystemController extends BaseController {
   }
 
   renderContent(container, health) {
-    // Shell pre-rendered static view
+    container.innerHTML = '<div class="card"><div class="card-title">Host resource health</div><p>Broker, database, Redis, Docker, Prometheus and Grafana connectivity are unverified.</p><p>CPU: ' + Number(health.cpu_utilization_pct).toFixed(1) + '% · Memory: ' + Number(health.memory_utilization_pct).toFixed(1) + '%</p></div>';
   }
 }
 
@@ -657,6 +582,7 @@ class AppShell {
   }
 
   activateScreen(panelId) {
+    if (!this.controllers.has(panelId) || !document.getElementById(panelId)) return;
     this.activePanelId = panelId;
 
     const viewPanels = document.querySelectorAll('.view-panel');

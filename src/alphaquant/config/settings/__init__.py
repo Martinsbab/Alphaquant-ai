@@ -404,8 +404,10 @@ class Settings(BaseSettings):
         """Validate cross-field constraints."""
         if self.env == "production" and self.debug:
             raise ValueError("Debug mode cannot be enabled in production")
-        if self.env == "production" and self.security.secret_key.get_secret_value() == "dev-secret-change-in-production":
-            raise ValueError("Secret key must be changed in production")
+        if self.env in ("staging", "production"):
+            secret = self.security.secret_key.get_secret_value()
+            if len(secret) < 32 or secret.startswith(("dev-secret", "REPLACE_", "change-me")):
+                raise ValueError("A strong secret key is required in staging and production")
         return self
 
     @property

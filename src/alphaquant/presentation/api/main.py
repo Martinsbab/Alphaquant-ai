@@ -15,7 +15,7 @@ from alphaquant.presentation.api.routes import v1_router
 
 app = FastAPI(
     title="AlphaQuant AI - Trading Platform as a Service (PaaS) API",
-    description="Institutional REST & WebSocket API exposing live quantitative trading services, real-time market streams, order execution, and portfolio analytics.",
+    description="Staging integration API. Trading execution and account streams are currently unavailable.",
     version="1.0.0",
     docs_url="/docs",
     redoc_url="/redoc",

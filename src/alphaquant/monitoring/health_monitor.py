@@ -55,11 +55,11 @@ class HealthMonitor:
         self.max_memory_pct = max_memory_pct
         self.max_disk_pct = max_disk_pct
         self.component_health: Dict[str, bool] = {
-            "MarketDataFeed": True,
-            "StrategyEngine": True,
-            "RiskEngine": True,
-            "ExecutionBroker": True,
-            "Database": True,
+            "MarketDataFeed": False,
+            "StrategyEngine": False,
+            "RiskEngine": False,
+            "ExecutionBroker": False,
+            "Database": False,
         }
 
     def register_component_status(self, component_name: str, is_alive: bool) -> None:
