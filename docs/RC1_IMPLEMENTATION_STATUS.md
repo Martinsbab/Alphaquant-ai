@@ -1,4 +1,4 @@
-# RC1 implementation status — 14 December 2026
+# RC1 implementation status — 15 December 2026
 
 This branch is a safety and frontend stabilization slice, not a release candidate.
 The original audited repository returned fabricated order IDs, account values and
@@ -22,8 +22,21 @@ with hardcoded success claims.
 - Focused tests: 16 passed. JavaScript syntax and Python compilation passed.
 - Editable package install resolved after requiring SQLAlchemy's asyncio
   dependency. The full unit suite (with importlib collection) reported
-  191 passed, 10 failed and 5 errors. Broker adapter construction, database
-  tests, feature storage, settings, validation and load tests remain failing.
+  210 passed locally after declaring aiosqlite, repairing duplicate test
+  collection and correcting outdated tests. The sample validation strategy is
+  rejected because its Monte Carlo drawdown breaches the existing 25% limit.
+- Broker factories and direct adapter connection, balance, order submission
+  and cancellation now fail closed. The adapters still need actual broker API
+  implementations, credentials, contract tests and certification.
+- Critical Ruff diagnostics for syntax and undefined runtime names pass. The
+  broader configured Ruff rules still report substantial legacy debt; CI now
+  labels its focused gate accurately. MyPy is diagnostic only (`|| true`).
+- The focused unit CI command passed 210 tests with 67.35% measured coverage,
+  below the earlier 95% claim. The broader integration suite currently has
+  20 passing, 23 failing and 12 erroring scenarios. These failures include
+  tests that expect synthetic broker/REST success, outdated entity contracts,
+  and a risk test that assumes the kill switch starts disarmed. They are not
+  currently part of the CI workflow and remain release blockers.
 
 ## Still blocking RC1
 
@@ -33,7 +46,7 @@ with hardcoded success claims.
    checks, idempotent order handling, executions, positions and portfolio.
 3. Wire each screen to an authoritative contract. Add market data, backtest
    runs, model registry, validated risk metrics, health probes and alerts.
-4. Repair existing test failures/collection and lint; run full integration,
+4. Remediate the full Ruff and MyPy baselines; run full integration,
    security, load, Docker build, backup/restore and staging acceptance tests.
 5. Review release evidence before tagging or deploying RC1. Live capital
    requires separate authorization and risk/security sign-off.

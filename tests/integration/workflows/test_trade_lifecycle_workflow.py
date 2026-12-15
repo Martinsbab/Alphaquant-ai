@@ -1,3 +1,4 @@
+from typing import List
 """
 AlphaQuant AI - Integration Workflow 1: Complete Trade Lifecycle (Scenarios 1-10)
 

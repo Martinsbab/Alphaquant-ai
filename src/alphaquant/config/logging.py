@@ -47,7 +47,7 @@ class JSONFormatter:
         self.include_extra = include_extra
         self.include_context = include_context
 
-    def format(self, record: "loguru.Record") -> str:
+    def format(self, record: dict[str, Any]) -> str:
         """Format log record as JSON."""
         log_data = {
             "timestamp": record["time"].isoformat(),
@@ -86,7 +86,7 @@ class ConsoleFormatter:
     def __init__(self, colorize: bool = True):
         self.colorize = colorize
 
-    def format(self, record: "loguru.Record") -> str:
+    def format(self, record: dict[str, Any]) -> str:
         """Format log record for console output."""
         time_str = record["time"].strftime("%Y-%m-%d %H:%M:%S.%f")[:-3]
         level_str = f"<level>{record['level'].name: <8}</level>" if self.colorize else f"{record['level'].name: <8}"
@@ -130,7 +130,7 @@ class LogContext:
         if self._token is not None:
             logger.remove(self._token)
 
-    def _filter_func(self, record: "loguru.Record") -> bool:
+    def _filter_func(self, record: dict[str, Any]) -> bool:
         record["extra"].update(self.context)
         return True
 
@@ -138,9 +138,9 @@ class LogContext:
         return message
 
 
-def bind_context(**context: Any) -> Callable[["loguru.Record"], bool]:
+def bind_context(**context: Any) -> Callable[[dict[str, Any]], bool]:
     """Create a filter function that binds context to log records."""
-    def _filter(record: "loguru.Record") -> bool:
+    def _filter(record: dict[str, Any]) -> bool:
         record["extra"].update(context)
         return True
     return _filter
@@ -277,7 +277,7 @@ def configure_logging(settings: Optional[LoggingSettings] = None) -> None:
     )
 
 
-def get_logger(name: Optional[str] = None) -> "loguru.Logger":
+def get_logger(name: Optional[str] = None) -> Any:
     """
     Get a logger instance with optional name binding.
 

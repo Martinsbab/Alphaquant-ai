@@ -72,7 +72,7 @@ class UserResponse(UserBase):
     """Schema for user response."""
     model_config = ConfigDict(from_attributes=True)
 
-    id: StrUUID
+    id: UUID
     is_active: bool
     is_superuser: bool
     is_verified: bool
@@ -119,8 +119,8 @@ class PortfolioResponse(PortfolioBase):
     """Schema for portfolio response."""
     model_config = ConfigDict(from_attributes=True)
 
-    id: StrUUID
-    owner_id: StrUUID
+    id: UUID
+    owner_id: UUID
     current_value: Decimal
     cash_balance: Decimal
     is_active: bool
@@ -152,7 +152,7 @@ class StrategyBase(BaseModel):
 
 class StrategyCreate(StrategyBase):
     """Schema for creating a strategy."""
-    portfolio_id: Optional[StrUUID] = None
+    portfolio_id: Optional[UUID] = None
 
 
 class StrategyUpdate(BaseModel):
@@ -167,16 +167,16 @@ class StrategyUpdate(BaseModel):
     stop_loss_pct: Optional[Decimal] = Field(None, gt=0, le=1)
     take_profit_pct: Optional[Decimal] = Field(None, gt=0, le=10)
     tags: Optional[list[str]] = None
-    portfolio_id: Optional[StrUUID] = None
+    portfolio_id: Optional[UUID] = None
 
 
 class StrategyResponse(StrategyBase):
     """Schema for strategy response."""
     model_config = ConfigDict(from_attributes=True)
 
-    id: StrUUID
-    owner_id: StrUUID
-    portfolio_id: Optional[StrUUID] = None
+    id: UUID
+    owner_id: UUID
+    portfolio_id: Optional[UUID] = None
     status: str
     total_return: Decimal
     sharpe_ratio: Optional[Decimal] = None
@@ -210,9 +210,9 @@ class TradeBase(BaseModel):
 
 class TradeCreate(TradeBase):
     """Schema for creating a trade."""
-    portfolio_id: StrUUID
-    strategy_id: Optional[StrUUID] = None
-    order_id: Optional[StrUUID] = None
+    portfolio_id: UUID
+    strategy_id: Optional[UUID] = None
+    order_id: Optional[UUID] = None
     executed_at: datetime
     settlement_date: Optional[datetime] = None
 
@@ -221,10 +221,10 @@ class TradeResponse(TradeBase):
     """Schema for trade response."""
     model_config = ConfigDict(from_attributes=True)
 
-    id: StrUUID
-    portfolio_id: StrUUID
-    strategy_id: Optional[StrUUID] = None
-    order_id: Optional[StrUUID] = None
+    id: UUID
+    portfolio_id: UUID
+    strategy_id: Optional[UUID] = None
+    order_id: Optional[UUID] = None
     trade_value: Decimal
     executed_at: datetime
     settlement_date: Optional[datetime] = None
@@ -247,8 +247,8 @@ class PositionBase(BaseModel):
 
 class PositionCreate(PositionBase):
     """Schema for creating a position."""
-    portfolio_id: StrUUID
-    strategy_id: Optional[StrUUID] = None
+    portfolio_id: UUID
+    strategy_id: Optional[UUID] = None
     quantity: Decimal = Field(..., ge=0)
     avg_entry_price: Decimal = Field(..., ge=0)
     current_price: Optional[Decimal] = Field(None, ge=0)
@@ -267,9 +267,9 @@ class PositionResponse(PositionBase):
     """Schema for position response."""
     model_config = ConfigDict(from_attributes=True)
 
-    id: StrUUID
-    portfolio_id: StrUUID
-    strategy_id: Optional[StrUUID] = None
+    id: UUID
+    portfolio_id: UUID
+    strategy_id: Optional[UUID] = None
     quantity: Decimal
     avg_entry_price: Decimal
     current_price: Optional[Decimal] = None
@@ -323,7 +323,7 @@ class MarketDataResponse(MarketDataBase):
     """Schema for market data response."""
     model_config = ConfigDict(from_attributes=True)
 
-    id: StrUUID
+    id: UUID
     open_interest: Optional[Decimal] = None
     funding_rate: Optional[Decimal] = None
     source: str
@@ -354,7 +354,7 @@ class SignalBase(BaseModel):
 
 class SignalCreate(SignalBase):
     """Schema for creating a signal."""
-    strategy_id: StrUUID
+    strategy_id: UUID
     expires_at: Optional[datetime] = None
 
 
@@ -362,9 +362,9 @@ class SignalResponse(SignalBase):
     """Schema for signal response."""
     model_config = ConfigDict(from_attributes=True)
 
-    id: StrUUID
-    strategy_id: StrUUID
-    creator_id: Optional[StrUUID] = None
+    id: UUID
+    strategy_id: UUID
+    creator_id: Optional[UUID] = None
     generated_at: datetime
     expires_at: Optional[datetime] = None
     executed_at: Optional[datetime] = None
@@ -411,10 +411,10 @@ class OrderBase(BaseModel):
 
 class OrderCreate(OrderBase):
     """Schema for creating an order."""
-    portfolio_id: StrUUID
-    strategy_id: Optional[StrUUID] = None
-    signal_id: Optional[StrUUID] = None
-    account_id: Optional[StrUUID] = None
+    portfolio_id: UUID
+    strategy_id: Optional[UUID] = None
+    signal_id: Optional[UUID] = None
+    account_id: Optional[UUID] = None
     client_order_id: Optional[str] = Field(None, max_length=100)
 
 
@@ -431,11 +431,11 @@ class OrderResponse(OrderBase):
     """Schema for order response."""
     model_config = ConfigDict(from_attributes=True)
 
-    id: StrUUID
-    portfolio_id: StrUUID
-    strategy_id: Optional[StrUUID] = None
-    signal_id: Optional[StrUUID] = None
-    account_id: Optional[StrUUID] = None
+    id: UUID
+    portfolio_id: UUID
+    strategy_id: Optional[UUID] = None
+    signal_id: Optional[UUID] = None
+    account_id: Optional[UUID] = None
     broker_order_id: Optional[str] = None
     client_order_id: Optional[str] = None
     status: str
@@ -486,9 +486,9 @@ class AccountResponse(AccountBase):
     """Schema for account response."""
     model_config = ConfigDict(from_attributes=True)
 
-    id: StrUUID
-    owner_id: StrUUID
-    portfolio_id: Optional[StrUUID] = None
+    id: UUID
+    owner_id: UUID
+    portfolio_id: Optional[UUID] = None
     is_active: bool
     is_default: bool
     buying_power: Optional[Decimal] = None
@@ -548,7 +548,7 @@ class SymbolResponse(SymbolBase):
     """Schema for symbol response."""
     model_config = ConfigDict(from_attributes=True)
 
-    id: StrUUID
+    id: UUID
     is_active: bool
     margin_requirement: Decimal
     created_at: datetime

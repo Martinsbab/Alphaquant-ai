@@ -12,6 +12,8 @@ Ensures 24/7 continuous paper trading reliability:
 
 from __future__ import annotations
 
+from typing import Tuple
+
 import asyncio
 from collections import deque
 from dataclasses import asdict, dataclass, field

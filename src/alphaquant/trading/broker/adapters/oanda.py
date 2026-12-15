@@ -58,12 +58,7 @@ class OandaBrokerAdapter(AbstractBroker):
         self._orders: Dict[str, Order] = {}
 
     async def connect(self) -> bool:
-        """Establishes connection to OANDA REST & Streaming endpoints."""
-        logger.info(f"Connecting to OANDA v20 API ({self.environment})...")
-        # In production: validate token with GET /v3/accounts/{account_id}/summary
-        self._connected = True
-        logger.info("Connected to OANDA successfully.")
-        return True
+        raise NotImplementedError("Uncertified broker adapter: no verified broker API integration")
 
     async def disconnect(self) -> None:
         """Closes session connections."""
@@ -74,61 +69,13 @@ class OandaBrokerAdapter(AbstractBroker):
         return self._connected
 
     async def get_account_balance(self) -> AccountBalance:
-        """Fetches account margin and balance from OANDA."""
-        # Standardized return
-        return AccountBalance(
-            total_equity=Money(amount=Decimal("100000.00"), currency=Currency("USD")),
-            cash_balance=Money(amount=Decimal("100000.00"), currency=Currency("USD")),
-            buying_power=Money(amount=Decimal("3000000.00"), currency=Currency("USD")),
-            used_margin=Money(amount=Decimal("0.00"), currency=Currency("USD")),
-            maintenance_margin=Money(amount=Decimal("0.00"), currency=Currency("USD")),
-            currency=Currency("USD"),
-            timestamp=Timestamp(now_utc()),
-        )
+        raise NotImplementedError("Uncertified broker adapter: no verified broker API integration")
 
     async def submit_order(self, order: Order) -> BrokerOrderResponse:
-        """Submits market or limit order to OANDA v20 API."""
-        if not self._connected:
-            return BrokerOrderResponse(
-                success=False,
-                order_id=order.id,
-                message="Not connected to OANDA",
-                status=OrderStatus.REJECTED,
-            )
-
-        oanda_order_id = f"OANDA_{order.id.value}"
-        self._orders[str(order.id.value)] = order
-
-        # Notify execution
-        exec_report = ExecutionReport(
-            order_id=order.id,
-            broker_order_id=oanda_order_id,
-            symbol=order.symbol,
-            fill_quantity=Decimal(str(order.quantity)),
-            fill_price=Decimal("1.0850"),
-            commission=Money(amount=Decimal("0.00"), currency=Currency("USD")),
-            status=OrderStatus.FILLED,
-            executed_at=Timestamp(now_utc()),
-        )
-        await self._notify_execution(exec_report)
-
-        return BrokerOrderResponse(
-            success=True,
-            order_id=order.id,
-            broker_order_id=oanda_order_id,
-            status=OrderStatus.SUBMITTED,
-            message="OANDA Order Placed",
-        )
+        raise NotImplementedError("Uncertified broker adapter: no verified broker API integration")
 
     async def cancel_order(self, order_id: OrderId) -> BrokerOrderResponse:
-        """Cancels open order on OANDA."""
-        return BrokerOrderResponse(
-            success=True,
-            order_id=order_id,
-            broker_order_id=f"OANDA_{order_id.value}",
-            status=OrderStatus.CANCELLED,
-            message="OANDA Order Cancelled",
-        )
+        raise NotImplementedError("Uncertified broker adapter: no verified broker API integration")
 
     async def get_open_positions(self) -> List[Position]:
         """Fetches active positions from OANDA."""

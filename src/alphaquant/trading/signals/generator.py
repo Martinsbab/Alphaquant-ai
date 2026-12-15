@@ -7,6 +7,8 @@ pandas market data frames, or predictive machine learning models.
 
 from __future__ import annotations
 
+from typing import Callable
+
 from abc import ABC, abstractmethod
 from datetime import datetime, timedelta
 from decimal import Decimal

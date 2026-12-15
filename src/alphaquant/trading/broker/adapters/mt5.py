@@ -52,11 +52,7 @@ class MT5BrokerAdapter(AbstractBroker):
         self._connected: bool = False
 
     async def connect(self) -> bool:
-        """Initializes MT5 IPC connection to terminal process."""
-        logger.info(f"Connecting to MT5 terminal (Account {self.account}, Server {self.server})...")
-        self._connected = True
-        logger.info("Connected to MT5 successfully.")
-        return True
+        raise NotImplementedError("Uncertified broker adapter: no verified broker API integration")
 
     async def disconnect(self) -> None:
         """Shuts down MT5 IPC connection."""
@@ -67,58 +63,13 @@ class MT5BrokerAdapter(AbstractBroker):
         return self._connected
 
     async def get_account_balance(self) -> AccountBalance:
-        """Fetches account information from MT5 terminal."""
-        return AccountBalance(
-            total_equity=Money(amount=Decimal("50000.00"), currency=Currency("USD")),
-            cash_balance=Money(amount=Decimal("50000.00"), currency=Currency("USD")),
-            buying_power=Money(amount=Decimal("2500000.00"), currency=Currency("USD")),
-            used_margin=Money(amount=Decimal("0.00"), currency=Currency("USD")),
-            maintenance_margin=Money(amount=Decimal("0.00"), currency=Currency("USD")),
-            currency=Currency("USD"),
-            timestamp=Timestamp(now_utc()),
-        )
+        raise NotImplementedError("Uncertified broker adapter: no verified broker API integration")
 
     async def submit_order(self, order: Order) -> BrokerOrderResponse:
-        """Submits order ticket via MT5 OrderSend IPC interface."""
-        if not self._connected:
-            return BrokerOrderResponse(
-                success=False,
-                order_id=order.id,
-                message="Not connected to MT5 terminal",
-                status=OrderStatus.REJECTED,
-            )
-
-        mt5_ticket = f"MT5_{order.id.value}"
-
-        exec_report = ExecutionReport(
-            order_id=order.id,
-            broker_order_id=mt5_ticket,
-            symbol=order.symbol,
-            fill_quantity=Decimal(str(order.quantity)),
-            fill_price=Decimal("1.0855"),
-            commission=Money(amount=Decimal("0.00"), currency=Currency("USD")),
-            status=OrderStatus.FILLED,
-            executed_at=Timestamp(now_utc()),
-        )
-        await self._notify_execution(exec_report)
-
-        return BrokerOrderResponse(
-            success=True,
-            order_id=order.id,
-            broker_order_id=mt5_ticket,
-            status=OrderStatus.SUBMITTED,
-            message="MT5 Order Executed",
-        )
+        raise NotImplementedError("Uncertified broker adapter: no verified broker API integration")
 
     async def cancel_order(self, order_id: OrderId) -> BrokerOrderResponse:
-        """Cancels active order ticket on MT5."""
-        return BrokerOrderResponse(
-            success=True,
-            order_id=order_id,
-            broker_order_id=f"MT5_{order_id.value}",
-            status=OrderStatus.CANCELLED,
-            message="MT5 Order Cancelled",
-        )
+        raise NotImplementedError("Uncertified broker adapter: no verified broker API integration")
 
     async def get_open_positions(self) -> List[Position]:
         """Fetches active positions from MT5."""

@@ -52,11 +52,7 @@ class IBKRBrokerAdapter(AbstractBroker):
         self._connected: bool = False
 
     async def connect(self) -> bool:
-        """Connects to TWS or IB Gateway via async socket API."""
-        logger.info(f"Connecting to IBKR TWS/Gateway at {self.host}:{self.port} (Client ID {self.client_id})...")
-        self._connected = True
-        logger.info("Connected to IBKR successfully.")
-        return True
+        raise NotImplementedError("Uncertified broker adapter: no verified broker API integration")
 
     async def disconnect(self) -> None:
         """Disconnects socket session."""
@@ -67,58 +63,13 @@ class IBKRBrokerAdapter(AbstractBroker):
         return self._connected
 
     async def get_account_balance(self) -> AccountBalance:
-        """Fetches account summary values from IBKR API."""
-        return AccountBalance(
-            total_equity=Money(amount=Decimal("250000.00"), currency=Currency("USD")),
-            cash_balance=Money(amount=Decimal("150000.00"), currency=Currency("USD")),
-            buying_power=Money(amount=Decimal("1000000.00"), currency=Currency("USD")),
-            used_margin=Money(amount=Decimal("20000.00"), currency=Currency("USD")),
-            maintenance_margin=Money(amount=Decimal("15000.00"), currency=Currency("USD")),
-            currency=Currency("USD"),
-            timestamp=Timestamp(now_utc()),
-        )
+        raise NotImplementedError("Uncertified broker adapter: no verified broker API integration")
 
     async def submit_order(self, order: Order) -> BrokerOrderResponse:
-        """Submits order contract to IBKR placeOrder API."""
-        if not self._connected:
-            return BrokerOrderResponse(
-                success=False,
-                order_id=order.id,
-                message="Not connected to IBKR TWS/Gateway",
-                status=OrderStatus.REJECTED,
-            )
-
-        ib_order_id = f"IBKR_{order.id.value}"
-
-        exec_report = ExecutionReport(
-            order_id=order.id,
-            broker_order_id=ib_order_id,
-            symbol=order.symbol,
-            fill_quantity=Decimal(str(order.quantity)),
-            fill_price=Decimal("1.0852"),
-            commission=Money(amount=Decimal("1.00"), currency=Currency("USD")),
-            status=OrderStatus.FILLED,
-            executed_at=Timestamp(now_utc()),
-        )
-        await self._notify_execution(exec_report)
-
-        return BrokerOrderResponse(
-            success=True,
-            order_id=order.id,
-            broker_order_id=ib_order_id,
-            status=OrderStatus.SUBMITTED,
-            message="IBKR Order Placed",
-        )
+        raise NotImplementedError("Uncertified broker adapter: no verified broker API integration")
 
     async def cancel_order(self, order_id: OrderId) -> BrokerOrderResponse:
-        """Cancels order on IBKR."""
-        return BrokerOrderResponse(
-            success=True,
-            order_id=order_id,
-            broker_order_id=f"IBKR_{order_id.value}",
-            status=OrderStatus.CANCELLED,
-            message="IBKR Order Cancelled",
-        )
+        raise NotImplementedError("Uncertified broker adapter: no verified broker API integration")
 
     async def get_open_positions(self) -> List[Position]:
         """Fetches active IBKR positions."""

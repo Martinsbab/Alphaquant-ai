@@ -12,17 +12,11 @@ from alphaquant.shared.logging import JSONFormatter, setup_logging
 
 
 def test_app_settings_validation():
-    app_settings = AppSettings(
-        environment="staging",
-        db_host="localhost",
-        db_port=5432,
-        db_name="test_db",
-        db_user="user",
-        db_password="pwd",
-    )
-    assert app_settings.environment == "staging"
-    assert app_settings.async_database_url == "postgresql+asyncpg://user:pwd@localhost:5432/test_db"
-    assert app_settings.redis_url == "redis://localhost:6379/0"
+    # The package is the imported settings module; the sibling settings.py is shadowed.
+    app_settings = AppSettings(env="development", database={"url": "postgresql+asyncpg://user:pwd@localhost:5432/test_db"})
+    assert app_settings.env == "development"
+    assert app_settings.database.url == "postgresql+asyncpg://user:pwd@localhost:5432/test_db"
+    assert app_settings.redis.url == "redis://localhost:6379/0"
 
 
 def test_json_logging_formatter():
