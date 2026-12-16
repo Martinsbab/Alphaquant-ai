@@ -88,6 +88,7 @@ class PaperBroker(AbstractBroker):
         self._commission_rate: Decimal = commission_rate
         self.slippage_model: SlippageModel = slippage_model or FixedSlippageModel()
         self._active_orders: Dict[OrderId, Order] = {}
+        self._seen_order_ids: set[OrderId] = set()
         self._positions: Dict[Symbol, Position] = {}
         self._latest_prices: Dict[Symbol, Decimal] = {}
         self._subscribed_symbols: set[Symbol] = set()
@@ -137,13 +138,40 @@ class PaperBroker(AbstractBroker):
                 message="PaperBroker disconnected",
             )
 
+        if order.id in self._seen_order_ids or order.status not in (OrderStatus.PENDING, OrderStatus.SUBMITTED):
+            return BrokerOrderResponse(
+                success=False, order_id=order.id, status=OrderStatus.REJECTED,
+                message="Duplicate or previously submitted paper order",
+            )
+        if order.order_type not in (OrderType.MARKET, OrderType.LIMIT):
+            return BrokerOrderResponse(
+                success=False, order_id=order.id, status=OrderStatus.REJECTED,
+                message="PaperBroker supports only market and limit orders",
+            )
+        if order.side == OrderSide.SELL:
+            position = self._positions.get(order.symbol)
+            if position is None or position.quantity < order.quantity:
+                return BrokerOrderResponse(
+                    success=False, order_id=order.id, status=OrderStatus.REJECTED,
+                    message="Insufficient paper position for sell order",
+                )
+
+        if order.status == OrderStatus.PENDING:
+            order.submit()
+        self._seen_order_ids.add(order.id)
         self._active_orders[order.id] = order
         broker_id = f"PAPER-{str(generate_id())[:8]}"
 
         # Check if immediate fill is possible using latest market price
-        latest_price = self._latest_prices.get(order.symbol) or (order.price if order.order_type == OrderType.LIMIT else None)
-        if latest_price is not None and latest_price > Decimal("0"):
+        latest_price = self._latest_prices.get(order.symbol)
+        if latest_price is not None and self._matches(order, latest_price):
             await self._try_fill_order(order, latest_price, broker_id)
+
+        if order.status == OrderStatus.REJECTED:
+            return BrokerOrderResponse(
+                success=False, order_id=order.id, broker_order_id=broker_id,
+                status=OrderStatus.REJECTED, message="Insufficient paper cash or position",
+            )
 
         return BrokerOrderResponse(
             success=True,
@@ -184,6 +212,23 @@ class PaperBroker(AbstractBroker):
                 message="Order not found",
             )
         order = self._active_orders[order_id]
+        if new_quantity is not None and (new_quantity <= Decimal("0") or new_quantity < order.filled_quantity):
+            return BrokerOrderResponse(
+                success=False, order_id=order_id, status=OrderStatus.REJECTED,
+                message="Modified quantity must be positive and cover existing fills",
+            )
+        if new_price is not None and new_price <= Decimal("0"):
+            return BrokerOrderResponse(
+                success=False, order_id=order_id, status=OrderStatus.REJECTED,
+                message="Modified price must be positive",
+            )
+        if new_quantity is not None and order.side == OrderSide.SELL:
+            position = self._positions.get(order.symbol)
+            if position is None or position.quantity < new_quantity:
+                return BrokerOrderResponse(
+                    success=False, order_id=order_id, status=OrderStatus.REJECTED,
+                    message="Insufficient paper position for modified sell order",
+                )
         if new_quantity is not None:
             order.quantity = new_quantity
         if new_price is not None:
@@ -218,23 +263,26 @@ class PaperBroker(AbstractBroker):
             symbol: Asset symbol.
             price: Current tick market price.
         """
+        if price <= Decimal("0"):
+            raise ValueError("Paper market tick price must be positive")
         self._latest_prices[symbol] = price
         active_list = list(self._active_orders.values())
 
         for order in active_list:
             if order.symbol == symbol and order.is_active:
-                should_fill = False
-                if order.order_type == OrderType.MARKET:
-                    should_fill = True
-                elif order.order_type == OrderType.LIMIT and order.price is not None:
-                    if order.side == OrderSide.BUY and price <= order.price:
-                        should_fill = True
-                    elif order.side == OrderSide.SELL and price >= order.price:
-                        should_fill = True
-
-                if should_fill:
+                if self._matches(order, price):
                     broker_id = f"PAPER-{str(generate_id())[:8]}"
                     await self._try_fill_order(order, price, broker_id)
+
+    @staticmethod
+    def _matches(order: Order, price: Decimal) -> bool:
+        if order.order_type == OrderType.MARKET:
+            return True
+        return bool(
+            order.order_type == OrderType.LIMIT and order.price is not None
+            and ((order.side == OrderSide.BUY and price <= order.price)
+                 or (order.side == OrderSide.SELL and price >= order.price))
+        )
 
     async def _try_fill_order(self, order: Order, base_price: Decimal, broker_id: str) -> None:
         fill_qty = order.remaining_quantity
@@ -255,6 +303,11 @@ class PaperBroker(AbstractBroker):
                 return
             self._cash_balance -= total_req
         else:
+            position = self._positions.get(order.symbol)
+            if position is None or position.quantity < fill_qty:
+                order.reject("Insufficient paper position for sell order")
+                self._active_orders.pop(order.id, None)
+                return
             self._cash_balance += (cost - comm_amount)
 
         # Apply fill on order entity directly
@@ -284,7 +337,8 @@ class PaperBroker(AbstractBroker):
                 current_pos.current_price = fill_price
             else:
                 new_qty = current_pos.quantity - fill_qty
-                if new_qty <= Decimal("0"):
+                current_pos.realized_pnl_amount += (fill_price - current_pos.average_entry_price) * fill_qty
+                if new_qty == Decimal("0"):
                     del self._positions[order.symbol]
                 else:
                     current_pos.quantity = new_qty

@@ -1,4 +1,4 @@
-# RC1 implementation status — 15 December 2026
+# RC1 implementation status — 16 December 2026
 
 This branch is a safety and frontend stabilization slice, not a release candidate.
 The original audited repository returned fabricated order IDs, account values and
@@ -44,6 +44,13 @@ with hardcoded success claims.
   tests that expect synthetic broker/REST success, outdated entity contracts,
   and a risk test that assumes the kill switch starts disarmed. They are not
   currently part of the CI workflow and remain release blockers.
+- Local paper-broker execution now rejects unbacked sells, duplicate order IDs,
+  nonpositive ticks and unsupported order types. Limit orders wait for an actual
+  crossing tick. Rejected immediate fills return a failed broker response;
+  execution callbacks do not apply an in-process fill twice. Invalid paper
+  order amendments are refused. Six focused safety tests pass, and the full
+  local unit suite reports 218 passed. This broker is still process-local and
+  is not connected to the authenticated REST API or persistent order ledger.
 
 ## Still blocking RC1
 

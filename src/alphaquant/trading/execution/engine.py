@@ -180,14 +180,18 @@ class ExecutionEngine:
             for resp in responses:
                 if not resp.success:
                     val_res.add_error(f"Broker rejected order: {resp.message}")
-                    order.reject(reason=resp.message)
+                    if not order.is_terminal:
+                        order.reject(reason=resp.message)
+                    self._active_orders.pop(order.id, None)
                     break
         except Exception as err:
             import logging
             logging.getLogger("alphaquant.trading.execution").error(
                 f"Failed to submit order {order.id}: {err}", exc_info=True
             )
-            order.reject(reason=str(err))
+            if not order.is_terminal:
+                order.reject(reason=str(err))
+            self._active_orders.pop(order.id, None)
             val_res.add_error(f"Execution error: {err}")
 
         return val_res
@@ -204,8 +208,9 @@ class ExecutionEngine:
         """
         resp = await self.broker.cancel_order(order_id)
         if resp.success and order_id in self._active_orders:
-            order = self._active_orders[order_id]
-            order.cancel(reason=resp.message or "Cancelled via execution engine")
+            order = self._active_orders.pop(order_id)
+            if not order.is_terminal:
+                order.cancel(reason=resp.message or "Cancelled via execution engine")
         return resp
 
     async def handle_execution_report(self, report: ExecutionReport) -> None:
@@ -217,6 +222,12 @@ class ExecutionEngine:
         """
         order = self._active_orders.get(report.order_id)
         if order is None:
+            return
+
+        # Some in-process brokers hold the same Order entity and apply the fill
+        # before publishing its report. Do not apply that terminal fill twice.
+        if order.is_terminal:
+            self._active_orders.pop(order.id, None)
             return
 
         if report.fill_quantity > Decimal("0"):
