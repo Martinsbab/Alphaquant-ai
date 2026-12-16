@@ -1,7 +1,8 @@
 """Trading endpoints stay unavailable until authenticated, authoritative services are wired."""
 
 from datetime import datetime, timezone
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, Security, status
+from alphaquant.presentation.api.auth import get_current_user
 from alphaquant.presentation.api.schemas.trading_schemas import OrderSubmitRequest
 
 router = APIRouter(tags=["Trading Operations"])
@@ -14,27 +15,27 @@ def unavailable() -> None:
     )
 
 
-@router.post("/orders")
+@router.post("/orders", dependencies=[Security(get_current_user, scopes=["trade"])])
 async def submit_order(request: OrderSubmitRequest) -> None:
     unavailable()
 
 
-@router.get("/portfolio")
+@router.get("/portfolio", dependencies=[Security(get_current_user, scopes=["read"])])
 async def get_portfolio() -> None:
     unavailable()
 
 
-@router.get("/positions")
+@router.get("/positions", dependencies=[Security(get_current_user, scopes=["read"])])
 async def get_positions() -> None:
     unavailable()
 
 
-@router.get("/metrics")
+@router.get("/metrics", dependencies=[Security(get_current_user, scopes=["read"])])
 async def get_metrics() -> None:
     unavailable()
 
 
-@router.get("/signals")
+@router.get("/signals", dependencies=[Security(get_current_user, scopes=["read"])])
 async def get_signals() -> None:
     unavailable()
 

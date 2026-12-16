@@ -5,6 +5,7 @@ AlphaQuant AI - Unit Tests for Milestone 5 Operations & Configuration
 import os
 from pathlib import Path
 import pytest
+from pydantic import ValidationError
 
 from alphaquant.config.settings import AppSettings
 from alphaquant.infrastructure.persistence.backup import BackupManager
@@ -17,6 +18,17 @@ def test_app_settings_validation():
     assert app_settings.env == "development"
     assert app_settings.database.url == "postgresql+asyncpg://user:pwd@localhost:5432/test_db"
     assert app_settings.redis.url == "redis://localhost:6379/0"
+
+
+def test_staging_requires_strong_jwt_secret_and_explicit_cors():
+    with pytest.raises(ValidationError, match="strong secret"):
+        AppSettings(env="staging")
+    with pytest.raises(ValidationError, match="Explicit CORS"):
+        AppSettings(
+            env="staging",
+            security={"secret_key": "a" * 48},
+            api={"cors_origins": ["*"]},
+        )
 
 
 def test_json_logging_formatter():

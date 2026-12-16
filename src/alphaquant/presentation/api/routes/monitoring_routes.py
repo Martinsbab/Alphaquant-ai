@@ -8,8 +8,9 @@ feature/model drift analysis, and multi-channel alerting history.
 from __future__ import annotations
 
 from typing import Any, Dict, List
-from fastapi import APIRouter, HTTPException, Response, status
+from fastapi import APIRouter, HTTPException, Response, Security, status
 from pydantic import BaseModel, Field
+from alphaquant.presentation.api.auth import get_current_user
 
 from alphaquant.monitoring import (
     AlertManager,
@@ -130,7 +131,7 @@ async def get_alert_history():
     ]
 
 
-@router.post("/alerts", status_code=status.HTTP_201_CREATED)
+@router.post("/alerts", status_code=status.HTTP_201_CREATED, dependencies=[Security(get_current_user, scopes=["admin"])])
 async def trigger_manual_alert(request: TriggerAlertRequest):
     """
     POST /monitoring/alerts - Triggers manual alert across notification channels.

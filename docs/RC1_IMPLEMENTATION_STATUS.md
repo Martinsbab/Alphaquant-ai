@@ -8,7 +8,10 @@ with hardcoded success claims.
 ## Implemented and checked
 
 - Order, portfolio, position, performance, signal and engine REST routes now
-  respond with HTTP 503 until authenticated authoritative services are connected.
+  require signed JWTs with explicit scopes (401 without a token, 403 without a
+  required scope), then respond with HTTP 503 until authoritative services are
+  connected. Token validation verifies expiry, issuer and audience. No identity
+  store or credential-based token issuance is integrated yet.
 - Market, order and position WebSockets close with policy code 1008.
 - The ten requested areas have navigable panels; unavailable services show an
   error or explicit unavailable state. Nonexistent tabs and fabricated system
@@ -16,6 +19,8 @@ with hardcoded success claims.
 - Monitoring no longer reports broker connectivity as connected by default,
   generates drift results from static samples, or permits unauthenticated
   manual alerts. Financial gauges are absent until metrics are supplied.
+- CORS defaults to local origins with no credentials; staging and production
+  reject wildcard origins and weak JWT secrets. Root health reports DEGRADED.
 - Compose requires database and staging secrets; the Dockerfile installs the
   declared package and runs one API worker; Prometheus mounts tracked config.
 - CI triggers on the repository's current `master` branch.
@@ -31,7 +36,7 @@ with hardcoded success claims.
 - Critical Ruff diagnostics for syntax and undefined runtime names pass. The
   broader configured Ruff rules still report substantial legacy debt; CI now
   labels its focused gate accurately. MyPy is diagnostic only (`|| true`).
-- The focused unit CI command passed 210 tests with 67.35% measured coverage,
+- The focused unit CI command passed 212 tests with approximately 67.5% measured coverage,
   below the earlier 95% claim. The broader integration suite currently has
   20 passing, 23 failing and 12 erroring scenarios. These failures include
   tests that expect synthetic broker/REST success, outdated entity contracts,

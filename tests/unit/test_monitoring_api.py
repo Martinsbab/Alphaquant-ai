@@ -4,6 +4,7 @@ AlphaQuant AI - Unit Tests for Milestone 4 Monitoring & Observability
 
 import pytest
 from fastapi.testclient import TestClient
+from alphaquant.presentation.api.auth import create_access_token
 
 from alphaquant.presentation.api.main import app
 
@@ -57,8 +58,13 @@ def test_drift_analysis_endpoint():
 
 
 def test_manual_alert_requires_auth_and_provider():
-    response = client.post("/api/v1/monitoring/alerts", json={
+    payload = {
         "title": "Risk", "message": "Test", "severity": "HIGH"
-    })
+    }
+    assert client.post("/api/v1/monitoring/alerts", json=payload).status_code == 401
+    reader = create_access_token({"sub": "tester", "scopes": ["read"]})
+    assert client.post("/api/v1/monitoring/alerts", json=payload, headers={"Authorization": f"Bearer {reader}"}).status_code == 403
+    admin = create_access_token({"sub": "tester", "scopes": ["admin"]})
+    response = client.post("/api/v1/monitoring/alerts", json=payload, headers={"Authorization": f"Bearer {admin}"})
     assert response.status_code == 503
     assert client.get("/api/v1/monitoring/alerts").json() == []

@@ -142,8 +142,8 @@ class APISettings(BaseSettings):
     docs_url: Optional[str] = Field(default="/docs", description="Swagger docs URL")
     redoc_url: Optional[str] = Field(default="/redoc", description="ReDoc URL")
     openapi_url: Optional[str] = Field(default="/openapi.json", description="OpenAPI JSON URL")
-    cors_origins: list[str] = Field(default=["*"], description="CORS allowed origins")
-    cors_allow_credentials: bool = Field(default=True, description="CORS allow credentials")
+    cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:8000", "http://127.0.0.1:8000"], description="CORS allowed origins")
+    cors_allow_credentials: bool = Field(default=False, description="CORS allow credentials")
     cors_allow_methods: list[str] = Field(default=["*"], description="CORS allowed methods")
     cors_allow_headers: list[str] = Field(default=["*"], description="CORS allowed headers")
     rate_limit_per_second: int = Field(default=10, ge=1, description="Rate limit per second")
@@ -241,7 +241,7 @@ class SecuritySettings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="SECURITY_")
 
     secret_key: SecretStr = Field(default=SecretStr("dev-secret-change-in-production"), description="JWT secret key")
-    algorithm: str = Field(default="RS256", description="JWT algorithm")
+    algorithm: Literal["HS256"] = Field(default="HS256", description="JWT algorithm")
     access_token_expire_minutes: int = Field(default=30, ge=1, le=1440, description="Access token expiry")
     refresh_token_expire_days: int = Field(default=7, ge=1, le=30, description="Refresh token expiry")
     api_key_header: str = Field(default="X-API-Key", description="API key header name")
@@ -408,6 +408,10 @@ class Settings(BaseSettings):
             secret = self.security.secret_key.get_secret_value()
             if len(secret) < 32 or secret.startswith(("dev-secret", "REPLACE_", "change-me")):
                 raise ValueError("A strong secret key is required in staging and production")
+            if "*" in self.api.cors_origins:
+                raise ValueError("Explicit CORS origins are required in staging and production")
+        if self.api.cors_allow_credentials and "*" in self.api.cors_origins:
+            raise ValueError("Credentialed CORS cannot use a wildcard origin")
         return self
 
     @property

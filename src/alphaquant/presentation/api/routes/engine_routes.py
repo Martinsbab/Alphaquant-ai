@@ -4,9 +4,11 @@ AlphaQuant AI - Engine Operational Control REST Routes
 Routes for starting, stopping, and inspecting trading engine lifecycle.
 """
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, Security, status
 
-router = APIRouter(prefix="/engine", tags=["Engine Operations"])
+from alphaquant.presentation.api.auth import get_current_user
+
+router = APIRouter(prefix="/engine", tags=["Engine Operations"], dependencies=[Security(get_current_user, scopes=["admin"])])
 
 
 def unavailable() -> None:
