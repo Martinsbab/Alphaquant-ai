@@ -12,7 +12,7 @@
     <aside class="sidebar">
       <div class="brand">
         <span>ALPHAQUANT</span>
-        <span class="brand-badge">PRO v1.0</span>
+        <span class="brand-badge">RC1 IN PROGRESS</span>
       </div>
 
       <ul class="nav-menu">
@@ -29,7 +29,7 @@
       </ul>
 
       <div class="status-bar">
-        <div><span class="status-indicator"></span><span id="sys-status">ONLINE</span></div>
+        <div><span class="status-indicator"></span><span id="sys-status">UNVERIFIED</span></div>
         <div id="sys-clock">21:17:00 UTC</div>
       </div>
     </aside>
@@ -50,12 +50,6 @@
           <button class="tab-button active" data-tab="sys-admin-panel">System Admin</button>
           <button class="tab-button" data-tab="portfolio-tab">Portfolio</button>
           <button class="tab-button" data-tab="positions">Positions</button>
-          <button class="tab-button" data-tab="orders">Orders</button>
-          <button class="tab-button" data-tab="signals">Signals</button>
-          <button class="tab-button" data-tab="logs">Logs</button>
-          <button class="tab-button" data-tab="metrics">Metrics</button>
-          <button class="tab-button" data-tab="news">News</button>
-          <button class="tab-button" data-tab="health">Health</button>
         </div>
       </header>
 
@@ -154,75 +148,7 @@
           </div>
 
           <div class="screen-state-container"></div>
-          <div class="screen-content-container">
-            <!-- Top Row: Operational Overview Grid -->
-            <div class="grid-4" style="margin-bottom: 20px;">
-              <div class="card">
-                <div class="card-title">Active Broker Adapter</div>
-                <div class="card-value metric-cyan" id="sys-active-broker">OANDA v20</div>
-                <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">Forex REST/Streaming API</div>
-              </div>
-
-              <div class="card">
-                <div class="card-title">Docker Orchestration</div>
-                <div class="card-value metric-green" id="sys-docker-status">CONTAINERIZED</div>
-                <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">5 Services Healthy</div>
-              </div>
-
-              <div class="card">
-                <div class="card-title">Platform Service Health</div>
-                <div class="card-value metric-green" id="sys-service-health">100% ONLINE</div>
-                <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">FastAPI Async Engine</div>
-              </div>
-
-              <div class="card">
-                <div class="card-title">API Endpoint Version</div>
-                <div class="card-value metric-cyan" id="sys-api-version">v1.0.0</div>
-                <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">REST + WebSockets</div>
-              </div>
-            </div>
-
-            <!-- Middle Row: Database, Redis, Prometheus, Grafana Stack Grid -->
-            <div class="grid-4" style="margin-bottom: 20px;">
-              <div class="card">
-                <div class="card-title">PostgreSQL Database</div>
-                <div class="card-value metric-green" id="sys-db-status">CONNECTED</div>
-                <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">PostgreSQL 16 (alphaquant_db)</div>
-              </div>
-
-              <div class="card">
-                <div class="card-title">Redis Broker & Cache</div>
-                <div class="card-value metric-green" id="sys-redis-status">CONNECTED</div>
-                <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">Redis 7 (Port 6379)</div>
-              </div>
-
-              <div class="card">
-                <div class="card-title">Prometheus Metrics Exporter</div>
-                <div class="card-value metric-green" id="sys-prom-status">ONLINE</div>
-                <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">Scrape interval: 15s</div>
-              </div>
-
-              <div class="card">
-                <div class="card-title">Grafana Visualizer</div>
-                <div class="card-value metric-green" id="sys-grafana-status">ONLINE</div>
-                <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">Port 3000 (Admin Dashboard)</div>
-              </div>
-            </div>
-
-            <!-- Bottom Console: Real-Time System Log Stream -->
-            <div class="card" style="display: flex; flex-direction: column;">
-              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-                <h3 class="card-title" style="font-weight: 600;">Structured JSON Application Logs Stream</h3>
-                <span style="font-size: 0.75rem; color: var(--text-muted); font-family: var(--font-mono);">FORMAT: JSON / CORRELATION_ID</span>
-              </div>
-
-              <div style="font-family: var(--font-mono); font-size: 0.8rem; background: #080b10; border-radius: 6px; padding: 14px; border: 1px solid var(--border-color); height: 200px; overflow-y: auto;">
-                <p style="color: var(--accent-cyan);">{"timestamp": "2026-08-04T21:17:00Z", "level": "INFO", "logger": "alphaquant.presentation.api", "message": "FastAPI PaaS Engine initialized.", "correlation_id": "a901-bf22"}</p>
-                <p style="color: var(--accent-green);">{"timestamp": "2026-08-04T21:17:02Z", "level": "INFO", "logger": "alphaquant.infrastructure.database", "message": "PostgreSQL connection pool healthy (10 active connections).", "correlation_id": "a901-bf22"}</p>
-                <p style="color: var(--accent-green);">{"timestamp": "2026-08-04T21:17:05Z", "level": "INFO", "logger": "alphaquant.trading.broker", "message": "OANDA v20 adapter session authenticated.", "correlation_id": "c812-d904"}</p>
-              </div>
-            </div>
-          </div>
+          <div class="screen-content-container"></div>
         </div>
 
         <!-- 10. Portfolio View Panel -->

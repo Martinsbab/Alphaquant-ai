@@ -13,7 +13,8 @@ import time
 from typing import List
 
 from alphaquant.domain.entities.order import Order
-from alphaquant.shared.kernel.types import OrderSide, OrderType, SignalId, StrategyId, Symbol
+from alphaquant.shared.kernel.types import OrderSide, OrderType, PortfolioId, StrategyId, Symbol
+from alphaquant.shared.kernel.utils import generate_id
 
 
 class ConcurrentStrategySimulator:
@@ -39,12 +40,13 @@ class ConcurrentStrategySimulator:
                 side = random.choice([OrderSide.BUY, OrderSide.SELL])
                 qty = Decimal(str(random.choice([10000, 20000, 50000])))
 
-                order = Order.create_market_order(
+                order = Order(
+                    portfolio_id=PortfolioId(generate_id()),
                     symbol=sym,
                     side=side,
+                    order_type=OrderType.MARKET,
                     quantity=qty,
                     strategy_id=strat_id,
-                    signal_id=SignalId(f"SIG_{strat_idx}_{int(time.time()*1000)}"),
                 )
                 orders.append(order)
                 await asyncio.sleep(random.uniform(0.05, 0.20))

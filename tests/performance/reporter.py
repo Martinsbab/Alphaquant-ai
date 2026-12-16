@@ -7,6 +7,8 @@ throughput, system resource utilization, and bottleneck diagnostic flags.
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import json
 from typing import Any
 from tests.performance.resource_monitor import LoadTestMetricsSummary

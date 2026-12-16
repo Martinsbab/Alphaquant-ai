@@ -29,3 +29,10 @@ def test_static_javascript_endpoint():
     assert res.status_code == 200
     assert "javascript" in res.headers["content-type"]
     assert "document.addEventListener" in res.text
+
+
+def test_no_phantom_tabs_or_static_success_panels():
+    html = client.get("/").text
+    assert 'data-tab="orders"' not in html
+    assert '100% ONLINE' not in html
+    assert 'OANDA v20 adapter session authenticated' not in html
