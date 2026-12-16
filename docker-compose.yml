@@ -10,6 +10,7 @@ services:
     environment:
       - ENV=${ENV:-staging}
       - SECURITY__SECRET_KEY=${SECURITY_SECRET_KEY:?Set a strong staging secret}
+      - API__CORS_ORIGINS=${API_CORS_ORIGINS:?Set explicit staging CORS origins as a JSON array}
       - DATABASE__URL=postgresql+asyncpg://${POSTGRES_USER:-alphaquant}:${POSTGRES_PASSWORD:?Set a strong database password}@postgres:5432/${POSTGRES_DB:-alphaquant_db}
       - REDIS__URL=redis://redis:6379/0
     ports:

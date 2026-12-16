@@ -20,7 +20,9 @@ with hardcoded success claims.
   generates drift results from static samples, or permits unauthenticated
   manual alerts. Financial gauges are absent until metrics are supplied.
 - CORS defaults to local origins with no credentials; staging and production
-  reject wildcard origins and weak JWT secrets. Root health reports DEGRADED.
+  reject wildcard origins and weak JWT secrets. Compose requires the explicit
+  `API_CORS_ORIGINS` JSON array from the staging environment. Root health
+  reports DEGRADED.
 - Compose requires database and staging secrets; the Dockerfile installs the
   declared package and runs one API worker; Prometheus mounts tracked config.
 - CI triggers on the repository's current `master` branch.
