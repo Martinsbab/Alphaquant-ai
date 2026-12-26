@@ -1,3 +1,4 @@
+from typing import List
 """
 AlphaQuant AI - Integration Workflow 4: Real Broker Infrastructure (Scenarios 31-40)
 

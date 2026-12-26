@@ -6,6 +6,8 @@ Python backup and point-in-time restoration service manager.
 
 from __future__ import annotations
 
+from typing import Any
+
 import os
 import subprocess
 from datetime import datetime, timezone

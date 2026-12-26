@@ -72,6 +72,6 @@ class BrokerFactory:
         if b_enum not in cls._registry:
             raise ValueError(f"Broker adapter for '{b_enum.value}' is not registered.")
 
-        broker_cls = cls._registry[b_enum]
-        logger.info(f"Instantiating broker adapter '{b_enum.value}' ({broker_cls.__name__})...")
-        return broker_cls(**config)
+        # Registered adapters are scaffolds that synthesize fills and balances.
+        # A listing is not certification to connect to a broker.
+        raise NotImplementedError(f"Broker adapter '{b_enum.value}' is not certified for execution")

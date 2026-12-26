@@ -8,8 +8,9 @@ feature/model drift analysis, and multi-channel alerting history.
 from __future__ import annotations
 
 from typing import Any, Dict, List
-from fastapi import APIRouter, HTTPException, Response, status
+from fastapi import APIRouter, HTTPException, Response, Security, status
 from pydantic import BaseModel, Field
+from alphaquant.presentation.api.auth import get_current_user
 
 from alphaquant.monitoring import (
     AlertManager,
@@ -77,7 +78,7 @@ async def get_system_health():
         "memory_utilization_pct": getattr(report, "memory_utilization_pct", 0.0),
         "disk_utilization_pct": getattr(report, "disk_utilization_pct", 0.0),
         "thread_count": getattr(report, "active_threads_count", 1),
-        "broker_connectivity": "CONNECTED",
+        "broker_connectivity": "UNVERIFIED",
         "component_health": getattr(report, "component_statuses", {}),
         "timestamp": str(getattr(report, "timestamp", "")),
     }
@@ -109,18 +110,7 @@ async def get_drift_analysis():
     """
     GET /monitoring/drift - Kolmogorov-Smirnov feature drift and model accuracy decay report.
     """
-    if hasattr(drift_mon, "evaluate_drift"):
-        report = drift_mon.evaluate_drift()
-    else:
-        report = drift_mon.audit_feature_drift(
-            feature_name="rsi_14",
-            reference_data=[50.0, 52.0, 48.0, 55.0, 51.0],
-            current_data=[51.0, 53.0, 49.0, 54.0, 52.0],
-        )
-    res_dict = report.__dict__ if hasattr(report, "__dict__") else dict(report)
-    if "drift_detected" in res_dict and "feature_drift_detected" not in res_dict:
-        res_dict["feature_drift_detected"] = res_dict["drift_detected"]
-    return res_dict
+    raise HTTPException(status_code=503, detail="Drift analysis has no validated live data source.")
 
 
 @router.get("/alerts", status_code=status.HTTP_200_OK)
@@ -141,28 +131,9 @@ async def get_alert_history():
     ]
 
 
-@router.post("/alerts", status_code=status.HTTP_201_CREATED)
+@router.post("/alerts", status_code=status.HTTP_201_CREATED, dependencies=[Security(get_current_user, scopes=["admin"])])
 async def trigger_manual_alert(request: TriggerAlertRequest):
     """
     POST /monitoring/alerts - Triggers manual alert across notification channels.
     """
-    try:
-        sev_enum = AlertSeverity[request.severity.upper()]
-    except KeyError:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Invalid severity '{request.severity}'. Must be one of {[s.name for s in AlertSeverity]}",
-        )
-
-    alert = alert_mgr.trigger_alert(
-        title=request.title,
-        message=request.message,
-        severity=sev_enum,
-        source_component=request.source_component,
-    )
-    return {
-        "success": True,
-        "alert_id": alert.alert_id,
-        "severity": alert.severity.value,
-        "timestamp": alert.timestamp,
-    }
+    raise HTTPException(status_code=503, detail="Manual alerting requires authorization and a verified provider.")

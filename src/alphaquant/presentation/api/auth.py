@@ -1,89 +1,89 @@
-"""
-AlphaQuant AI - Authentication & Authorization Middleware / Utilities
+"""Token validation for protected API operations.
 
-Provides JWT token encoding/decoding, password hashing via bcrypt,
-OAuth2 Bearer dependency injection for FastAPI endpoints, and WebSocket handshake authentication.
+Token issuance is intentionally absent until identity storage and credential
+verification are integrated. Signed tokens require a subject and explicit scopes.
 """
 
 from datetime import datetime, timedelta, timezone
-from typing import Dict, List, Optional
-from fastapi import Depends, HTTPException, Security, status
+from typing import Annotated
+
+from fastapi import HTTPException, Security, status
 from fastapi.security import OAuth2PasswordBearer, SecurityScopes
-import jwt
-from passlib.context import CryptContext
+from jose import JWTError, jwt
 from pydantic import BaseModel
 
-from alphaquant.config.settings import settings
+from alphaquant.config.settings import get_settings
 
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+
 oauth2_scheme = OAuth2PasswordBearer(
     tokenUrl="/api/v1/auth/token",
     scopes={
-        "read": "Read portfolio, positions, and market feeds.",
-        "trade": "Submit and cancel market orders.",
-        "admin": "Engine lifecycle control and system configuration.",
+        "read": "Read trading account data.",
+        "trade": "Submit paper trading orders.",
+        "admin": "Control engine and system operations.",
     },
 )
 
 
 class TokenData(BaseModel):
-    username: Optional[str] = None
-    scopes: List[str] = []
+    username: str
+    scopes: list[str]
 
 
-def verify_password(plain_password: str, hashed_password: str) -> bool:
-    return pwd_context.verify(plain_password, hashed_password)
-
-
-def get_password_hash(password: str) -> str:
-    return pwd_context.hash(password)
-
-
-def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -> str:
-    to_encode = data.copy()
-    if expires_delta:
-        expire = datetime.now(timezone.utc) + expires_delta
-    else:
-        expire = datetime.now(timezone.utc) + timedelta(minutes=settings.jwt_access_token_expire_minutes)
-
-    to_encode.update({"exp": expire})
-    secret_key = settings.jwt_secret_key
-    encoded_jwt = jwt.encode(to_encode, secret_key, algorithm=settings.jwt_algorithm)
-    return encoded_jwt
+def create_access_token(data: dict, expires_delta: timedelta | None = None) -> str:
+    """Sign a token for a trusted identity service; this is not an API login."""
+    settings = get_settings().security
+    if not isinstance(data.get("sub"), str) or not data["sub"]:
+        raise ValueError("Token subject is required")
+    if not isinstance(data.get("scopes"), list):
+        raise ValueError("Token scopes must be a list")
+    claims = data.copy()
+    claims["exp"] = datetime.now(timezone.utc) + (
+        expires_delta or timedelta(minutes=settings.access_token_expire_minutes)
+    )
+    claims["iss"] = "alphaquant"
+    claims["aud"] = "alphaquant-api"
+    return jwt.encode(
+        claims, settings.secret_key.get_secret_value(), algorithm=settings.algorithm
+    )
 
 
 async def get_current_user(
     security_scopes: SecurityScopes,
-    token: str = Depends(oauth2_scheme),
+    token: Annotated[str, Security(oauth2_scheme)],
 ) -> TokenData:
+    """Verify signature, lifetime, audience, subject and required permissions."""
+    challenge = "Bearer"
     if security_scopes.scopes:
-        authenticate_value = f'Bearer scope="{security_scopes.scope_str}"'
-    else:
-        authenticate_value = "Bearer"
-
-    credentials_exception = HTTPException(
+        challenge += f' scope="{security_scopes.scope_str}"'
+    unauthorized = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Could not validate credentials",
-        headers={"WWW-Authenticate": authenticate_value},
+        headers={"WWW-Authenticate": challenge},
     )
-
+    settings = get_settings().security
     try:
-        secret_key = settings.jwt_secret_key
-        payload = jwt.decode(token, secret_key, algorithms=[settings.jwt_algorithm])
-        username: str = payload.get("sub")
-        if username is None:
-            raise credentials_exception
-        token_scopes = payload.get("scopes", [])
-        token_data = TokenData(scopes=token_scopes, username=username)
-    except jwt.PyJWTError:
-        raise credentials_exception
+        payload = jwt.decode(
+            token,
+            settings.secret_key.get_secret_value(),
+            algorithms=[settings.algorithm],
+            issuer="alphaquant",
+            audience="alphaquant-api",
+            options={"require_exp": True, "require_sub": True},
+        )
+        username = payload.get("sub")
+        scopes = payload.get("scopes")
+        if not isinstance(username, str) or not username:
+            raise unauthorized
+        if not isinstance(scopes, list) or any(not isinstance(s, str) for s in scopes):
+            raise unauthorized
+    except JWTError as exc:
+        raise unauthorized from exc
 
-    for scope in security_scopes.scopes:
-        if scope not in token_data.scopes:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Not enough permissions",
-                headers={"WWW-Authenticate": authenticate_value},
-            )
-
-    return token_data
+    if any(scope not in scopes for scope in security_scopes.scopes):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Not enough permissions",
+            headers={"WWW-Authenticate": challenge},
+        )
+    return TokenData(username=username, scopes=scopes)

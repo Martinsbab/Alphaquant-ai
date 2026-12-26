@@ -13,7 +13,7 @@ from typing import Optional
 from enum import Enum
 
 from alphaquant.domain.value_objects.money import Money, Price, Quantity
-from alphaquant.domain.value_objects.percentage import Percentage
+from alphaquant.domain.value_objects.percentage import Percentage, BasisPoints
 from alphaquant.domain.value_objects.identifiers import PortfolioId, SymbolId, StrategyId
 
 

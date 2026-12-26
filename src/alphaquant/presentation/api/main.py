@@ -11,11 +11,12 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
+from alphaquant.config.settings import get_settings
 from alphaquant.presentation.api.routes import v1_router
 
 app = FastAPI(
     title="AlphaQuant AI - Trading Platform as a Service (PaaS) API",
-    description="Institutional REST & WebSocket API exposing live quantitative trading services, real-time market streams, order execution, and portfolio analytics.",
+    description="Staging integration API. Trading execution and account streams are currently unavailable.",
     version="1.0.0",
     docs_url="/docs",
     redoc_url="/redoc",
@@ -23,10 +24,10 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=get_settings().api.cors_origins,
+    allow_credentials=get_settings().api.cors_allow_credentials,
+    allow_methods=get_settings().api.cors_allow_methods,
+    allow_headers=get_settings().api.cors_allow_headers,
 )
 
 app.include_router(v1_router)
@@ -49,4 +50,4 @@ def get_terminal_ui():
 @app.get("/health", tags=["Health"])
 def root_health_check():
     """Root health check endpoint."""
-    return {"status": "ONLINE", "service": "AlphaQuant AI PaaS Engine", "version": "1.0.0"}
+    return {"status": "DEGRADED", "service": "AlphaQuant AI PaaS Engine", "version": "1.0.0"}

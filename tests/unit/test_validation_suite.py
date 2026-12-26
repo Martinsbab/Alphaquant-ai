@@ -137,9 +137,11 @@ def test_validation_suite_end_to_end(mock_price_data, mock_returns):
     assert result.sensitivity is not None
     assert result.stress_test is not None
     assert result.overfitting is not None
-    assert result.passed is True
+    # This return series breaches the 25% tail drawdown limit; validation must reject it.
+    assert result.passed is False
+    assert any("Monte Carlo Failed" in reason for reason in result.summary_reasons)
 
     # Generate Report
     report_md = ValidationReportGenerator.generate_markdown(result)
     assert "# 🧪 AlphaQuant AI - Strategy Validation Report" in report_md
-    assert "APPROVED FOR PAPER TRADING" in report_md
+    assert "Monte Carlo Failed" in report_md

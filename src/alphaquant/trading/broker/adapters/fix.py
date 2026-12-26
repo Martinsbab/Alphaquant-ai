@@ -54,11 +54,7 @@ class FIXBrokerAdapter(AbstractBroker):
         self._connected: bool = False
 
     async def connect(self) -> bool:
-        """Establishes FIX session connection (Logon 35=A)."""
-        logger.info(f"Connecting to FIX Session (SenderCompID: {self.sender_comp_id}, TargetCompID: {self.target_comp_id})...")
-        self._connected = True
-        logger.info("FIX Session Logon Accepted.")
-        return True
+        raise NotImplementedError("Uncertified broker adapter: no verified broker API integration")
 
     async def disconnect(self) -> None:
         """Sends FIX Logout (35=5) and closes socket."""
@@ -69,58 +65,13 @@ class FIXBrokerAdapter(AbstractBroker):
         return self._connected
 
     async def get_account_balance(self) -> AccountBalance:
-        """Fetches institutional collateral/margin statement."""
-        return AccountBalance(
-            total_equity=Money(amount=Decimal("1000000.00"), currency=Currency("USD")),
-            cash_balance=Money(amount=Decimal("1000000.00"), currency=Currency("USD")),
-            buying_power=Money(amount=Decimal("20000000.00"), currency=Currency("USD")),
-            used_margin=Money(amount=Decimal("0.00"), currency=Currency("USD")),
-            maintenance_margin=Money(amount=Decimal("0.00"), currency=Currency("USD")),
-            currency=Currency("USD"),
-            timestamp=Timestamp(now_utc()),
-        )
+        raise NotImplementedError("Uncertified broker adapter: no verified broker API integration")
 
     async def submit_order(self, order: Order) -> BrokerOrderResponse:
-        """Sends FIX New Order Single (35=D) message."""
-        if not self._connected:
-            return BrokerOrderResponse(
-                success=False,
-                order_id=order.id,
-                message="FIX Session Not Connected",
-                status=OrderStatus.REJECTED,
-            )
-
-        cl_ord_id = f"FIX_{order.id.value}"
-
-        exec_report = ExecutionReport(
-            order_id=order.id,
-            broker_order_id=cl_ord_id,
-            symbol=order.symbol,
-            fill_quantity=Decimal(str(order.quantity)),
-            fill_price=Decimal("1.0851"),
-            commission=Money(amount=Decimal("0.50"), currency=Currency("USD")),
-            status=OrderStatus.FILLED,
-            executed_at=Timestamp(now_utc()),
-        )
-        await self._notify_execution(exec_report)
-
-        return BrokerOrderResponse(
-            success=True,
-            order_id=order.id,
-            broker_order_id=cl_ord_id,
-            status=OrderStatus.SUBMITTED,
-            message="FIX New Order Single Transmitted",
-        )
+        raise NotImplementedError("Uncertified broker adapter: no verified broker API integration")
 
     async def cancel_order(self, order_id: OrderId) -> BrokerOrderResponse:
-        """Sends FIX Order Cancel Request (35=F)."""
-        return BrokerOrderResponse(
-            success=True,
-            order_id=order_id,
-            broker_order_id=f"FIX_{order_id.value}",
-            status=OrderStatus.CANCELLED,
-            message="FIX Order Cancel Request Transmitted",
-        )
+        raise NotImplementedError("Uncertified broker adapter: no verified broker API integration")
 
     async def get_open_positions(self) -> List[Position]:
         """Fetches positions via FIX Request For Positions (35=AN)."""

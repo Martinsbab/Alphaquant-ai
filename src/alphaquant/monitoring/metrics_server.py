@@ -37,10 +37,10 @@ class MetricsServer:
         self.exec_mon = exec_mon or ExecutionMonitor()
         self.model_mon = model_mon or ModelMonitor()
 
-        self.daily_realized_pnl: float = 0.0
-        self.unrealized_pnl: float = 0.0
-        self.margin_utilization_pct: float = 0.0
-        self.drawdown_utilization_pct: float = 0.0
+        self.daily_realized_pnl: Optional[float] = None
+        self.unrealized_pnl: Optional[float] = None
+        self.margin_utilization_pct: Optional[float] = None
+        self.drawdown_utilization_pct: Optional[float] = None
 
     def update_portfolio_metrics(
         self,
@@ -75,10 +75,10 @@ class MetricsServer:
             "execution": asdict(execution),
             "model_performance": asdict(model),
             "portfolio": {
-                "daily_realized_pnl": round(self.daily_realized_pnl, 2),
-                "unrealized_pnl": round(self.unrealized_pnl, 2),
-                "margin_utilization_pct": round(self.margin_utilization_pct, 2),
-                "drawdown_utilization_pct": round(self.drawdown_utilization_pct, 2),
+                "daily_realized_pnl": round(self.daily_realized_pnl, 2) if self.daily_realized_pnl is not None else None,
+                "unrealized_pnl": round(self.unrealized_pnl, 2) if self.unrealized_pnl is not None else None,
+                "margin_utilization_pct": round(self.margin_utilization_pct, 2) if self.margin_utilization_pct is not None else None,
+                "drawdown_utilization_pct": round(self.drawdown_utilization_pct, 2) if self.drawdown_utilization_pct is not None else None,
             },
         }
 
@@ -91,28 +91,22 @@ class MetricsServer:
         lat = m["latencies_ms"]["order_routing"]
 
         lines = [
-            f"# HELP alphaquant_cpu_utilization_pct System CPU usage percent",
-            f"# TYPE alphaquant_cpu_utilization_pct gauge",
+            "# HELP alphaquant_cpu_utilization_pct System CPU usage percent",
+            "# TYPE alphaquant_cpu_utilization_pct gauge",
             f"alphaquant_cpu_utilization_pct {h['cpu_utilization_pct']}",
-            f"# HELP alphaquant_memory_utilization_pct System Memory usage percent",
-            f"# TYPE alphaquant_memory_utilization_pct gauge",
+            "# HELP alphaquant_memory_utilization_pct System Memory usage percent",
+            "# TYPE alphaquant_memory_utilization_pct gauge",
             f"alphaquant_memory_utilization_pct {h['memory_utilization_pct']}",
-            f"# HELP alphaquant_order_routing_latency_p95_ms Order routing latency P95 in ms",
-            f"# TYPE alphaquant_order_routing_latency_p95_ms gauge",
-            f"alphaquant_order_routing_latency_p95_ms {lat['p95_ms']}",
-            f"# HELP alphaquant_fill_rate_pct Execution fill rate percentage",
-            f"# TYPE alphaquant_fill_rate_pct gauge",
-            f"alphaquant_fill_rate_pct {e['fill_rate_pct']}",
-            f"# HELP alphaquant_avg_slippage_bps Average execution slippage in bps",
-            f"# TYPE alphaquant_avg_slippage_bps gauge",
-            f"alphaquant_avg_slippage_bps {e['avg_slippage_bps']}",
-            f"# HELP alphaquant_daily_pnl_dollars Daily realized PnL in USD",
-            f"# TYPE alphaquant_daily_pnl_dollars gauge",
-            f"alphaquant_daily_pnl_dollars {p['daily_realized_pnl']}",
-            f"# HELP alphaquant_margin_utilization_pct Risk margin utilization percent",
-            f"# TYPE alphaquant_margin_utilization_pct gauge",
-            f"alphaquant_margin_utilization_pct {p['margin_utilization_pct']}",
         ]
+        if lat["count"]:
+            lines += ["# TYPE alphaquant_order_routing_latency_p95_ms gauge",
+                      f"alphaquant_order_routing_latency_p95_ms {lat['p95_ms']}"]
+        if e["total_submitted_orders"]:
+            lines += ["# TYPE alphaquant_fill_rate_pct gauge",
+                      f"alphaquant_fill_rate_pct {e['fill_rate_pct']}"]
+        if p["daily_realized_pnl"] is not None:
+            lines += ["# TYPE alphaquant_daily_pnl_dollars gauge",
+                      f"alphaquant_daily_pnl_dollars {p['daily_realized_pnl']}"]
         return "\n".join(lines) + "\n"
 
 

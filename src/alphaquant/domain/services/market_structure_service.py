@@ -10,6 +10,8 @@ Service for identifying price action market structure features:
 
 from __future__ import annotations
 
+from typing import Tuple
+
 from typing import List, Optional
 import numpy as np
 import pandas as pd

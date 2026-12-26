@@ -7,7 +7,7 @@ validation to measure Walk-Forward Efficiency (WFE) and prevent in-sample overfi
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, List, Optional, Tuple
 import logging
 import numpy as np
@@ -27,7 +27,7 @@ class WalkForwardWindow:
     oos_end: pd.Timestamp
     is_sharpe: float = 0.0
     oos_sharpe: float = 0.0
-    best_params: Dict[str, Any] = field(default_factory=dict) if "field" in globals() else None
+    best_params: Dict[str, Any] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         if self.best_params is None:

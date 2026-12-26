@@ -7,6 +7,8 @@ Trade Validation, Portfolio Management, Execution Engine, Risk Controls, and SQL
 
 from __future__ import annotations
 
+from typing import Callable
+
 import asyncio
 import logging
 from dataclasses import dataclass, field
