@@ -250,10 +250,8 @@ implicit_reexport = true
 enable_error_code = [
     "arg-type",
     "attr-defined",
-    "dict-type",
     "union-attr",
     "index",
-    "list-type",
     "assignment",
     "call-arg",
     "return-value",
@@ -269,7 +267,7 @@ exclude = [
     "htmlcov",
     "dist",
     "build",
-    "*.egg-info",
+    ".*[.]egg-info",
     "tests/fixtures",
 ]
 namespace_packages = true

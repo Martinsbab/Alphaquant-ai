@@ -46,7 +46,7 @@ jobs:
           pytest tests/unit/ --cov=src/alphaquant --cov-report=xml
 
   docker-build:
-    name: Build & Security Scan Container
+    name: Build Container
     needs: lint-and-test
     runs-on: ubuntu-latest
     steps:
